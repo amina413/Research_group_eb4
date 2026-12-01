@@ -38,7 +38,7 @@ export default function RegisterPage() {
 
   return (
     <section aria-labelledby="register-title" className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 id="register-title" className="text-hero font-bold">
+      <h1 id="register-title" className="text-hero font-semibold">
         Create your participant account
       </h1>
 
@@ -74,7 +74,7 @@ export default function RegisterPage() {
       </form>
 
       <p className="text-center">
-        <Link to={loginHref} className="font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        <Link to={loginHref} className="font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground">
           Log in if you already have an account
         </Link>
       </p>

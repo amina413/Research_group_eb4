@@ -5,18 +5,20 @@
  */
 import { Link } from 'react-router-dom'
 import { ROUTES } from '@contract/routes'
+import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 
 export default function ParticipantPendingPage() {
   return (
     <section aria-labelledby="pending-title" className="flex flex-col gap-4">
-      <h1 id="pending-title" className="text-hero font-bold">
+      <h1 id="pending-title" className="text-hero font-semibold">
         Eligibility results
       </h1>
-      <div className="flex flex-col items-start gap-3 bg-primary p-6 text-primary-foreground md:w-1/2">
-        <h2 className="font-bold">Pending approval</h2>
-        <p>We will email you once a researcher approves you.</p>
-        <Button asChild variant="outline" className="text-foreground">
+      <div className="flex flex-col items-start gap-4 rounded-md bg-card p-6 ring-1 ring-border md:w-1/2">
+        <StatusBadge status="pending">Pending approval</StatusBadge>
+        <h2 className="text-subsection font-semibold">Pending approval</h2>
+        <p className="text-muted-foreground">We will email you once a researcher approves you.</p>
+        <Button asChild>
           <Link to={ROUTES.home}>Back to home</Link>
         </Button>
       </div>

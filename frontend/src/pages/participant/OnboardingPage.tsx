@@ -72,8 +72,8 @@ function OnboardingForm({ studyId, task, questions }: { studyId: string; task: T
   return (
     <section aria-labelledby="onboarding-title" className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <p className="font-bold text-muted-foreground">Eligibility</p>
-        <h1 id="onboarding-title" className="text-hero font-bold">
+        <p className="font-semibold text-muted-foreground">Eligibility</p>
+        <h1 id="onboarding-title" className="text-hero font-semibold">
           {task.title}
         </h1>
         {task.description && <p>{task.description}</p>}
@@ -118,7 +118,7 @@ export default function OnboardingPage() {
   if (isError) {
     return (
       <section role="alert" className="flex flex-col items-start gap-4">
-        <h1 className="text-hero font-bold">Something went wrong</h1>
+        <h1 className="text-hero font-semibold">Something went wrong</h1>
         <p>We couldn't load the questions. Please try again.</p>
         <Button onClick={() => void refetch()}>Try again</Button>
       </section>
@@ -128,7 +128,7 @@ export default function OnboardingPage() {
   if (!data) {
     return (
       <section aria-labelledby="no-onboarding-title" className="flex flex-col items-start gap-4">
-        <h1 id="no-onboarding-title" className="text-hero font-bold">
+        <h1 id="no-onboarding-title" className="text-hero font-semibold">
           We couldn't find that study
         </h1>
         <p>Check the link or QR code you were given.</p>

@@ -1,36 +1,209 @@
 # 06 — Design (Figma)
 
-> **Note:** the Figma board is **greyscale wireframes**. The colours in the app
-> are **placeholders** until the designer delivers the final palette and visual
-> design. Use the colour tokens in `frontend/src/index.css`, never the hex values below.
+> The app follows the **high-fidelity designs** and the **Design System** page.
+> Colour and size values live in `frontend/src/index.css` as tokens. Use the tokens
+> (`bg-primary`, `text-hero`, `rounded-md` …), never the hex values below.
 
-Source board: [Computing Group Project design board (Copy)](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=0-1), page **Page 1** (`0:1`).
+Source board: [Computing Group Project design board](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=212-438), pages:
 
-Read from Figma via the Figma MCP on 2026-11-18.
+| Page | Id | Status |
+|---|---|---|
+| **High Fidelity Designs** | `212:438` | Current. 22 screens at 1440 × 900 (some taller) |
+| **Design System** | `200:4` | Current. Type scale and components with variants |
+| Wireframes | `0:1` | Superseded. Kept as the reference for screens with no high-fidelity version (§4) |
+
+Read on 2026-12-01 from the Figma MCP (structure) and a PNG export of the board
+(visuals and colour values, sampled from the pixels).
 
 ## How the board is built (read this first)
 
-- **There are no Figma frames, groups, components, styles or variables in the file.**
-  Page 1 holds 2,807 loose layers (text, rectangles, lines, ellipses, vectors).
-  Each "screen" is a 516 px-wide rectangle with a 26 px nav bar on top and a
-  24 px label above it. The **frame link** below points at that background
-  rectangle, which is the closest thing to a frame.
-- The page has three iterations side by side: *Log task 1* (16 Oct),
-  *Log task 2* (30 Oct) and *Log task 3*. **Only Log task 3 is mapped here**,
-  because it is the latest and supersedes the other two.
-- Within Log task 3, the screens are colour-grouped: pink = authentication,
-  green = new study (join flow), cyan = view active study (participant),
-  orange = researcher views.
-- Some screens are stacked duplicates (two copies at the same x/y). The link
-  uses the copy on top.
+- Screens are real frames on both new pages, and the Design System page has proper
+  components with variants (Button, Input/Text, Input/Password, Checkbox, Radio,
+  Dropdown, Card, Progress, Progress-ring, Badge, Alert, Page heading).
+- **Known issue:** on the High Fidelity page most component instances, headings and
+  text sit **loose on the canvas on top of a frame**, not inside it. Exporting or
+  inspecting a single frame therefore shows empty cards. Reported to the designer;
+  until it's fixed, read screens from the whole-board export.
+- Some frame names don't match their content: `239:850` "Daily-check-in" is **Set up
+  a study**, and `250:399` "Daily-check-in-error" is **Set up a study: errors**.
+- Every screen still shows the placeholder logo "[name of brand]". The app uses
+  `BRAND_NAME` in `frontend/src/lib/constants.ts` until the team picks a name.
 
 ---
 
-## 1. Screen map
+## 1. Screen map (high fidelity)
+
+Link base: `https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=`
+
+### Public and join flow
+
+| Frame | Link | Route (04 §7) | Feature IDs |
+|---|---|---|---|
+| Landing page | [212-440](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=212-440) | `/` | — |
+| Log in | [216-529](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=216-529) | `/login` | A2 |
+| Sign up | [217-594](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=217-594) | `/register` | A1 |
+| Study landing page | [220-77](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=220-77) | `/join/:code` | C1 |
+| Study landing page: full | [234-389](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=234-389) | `/join/:code` | C2 |
+| Eligibility questionnaire | [220-160](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=220-160) | `/onboarding/:studyId` | C3 |
+| Eligibility results: approved | [220-308](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=220-308) | — (result state, see Gaps) | C3, C5 |
+| Eligibility results: pending | [220-363](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=220-363) | `/participant/pending` | C4 |
+| Eligibility results: full | [220-398](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=220-398) | — (result state, see Gaps) | C2, C7 |
+
+### Participant
+
+| Frame | Link | Route (04 §7) | Feature IDs |
+|---|---|---|---|
+| Dashboard: not populated | [218-676](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=218-676) | `/participant` | D1 |
+| Dashboard: populated | [218-711](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=218-711) | `/participant` | D1 |
+| Participant study dashboard | [227-155](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=227-155) | `/participant` (per-study; see Gaps) | D1, D3, D4 |
+| Daily check-in | [227-239](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=227-239) | `/participant/tasks/:taskId` | D2 |
+| Daily check-in: error | [235-551](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=235-551) | `/participant/tasks/:taskId` | D2 |
+| Check-in successful | [227-336](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=227-336) | `/participant/tasks/:taskId` | D2 |
+| Check-in already submitted | [235-425](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=235-425) | `/participant/tasks/:taskId` | D2 |
+
+### Researcher
+
+| Frame | Link | Route (04 §7) | Feature IDs |
+|---|---|---|---|
+| Researcher home: populated ("My studies") | [238-632](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=238-632) | `/researcher` | B1 |
+| Researcher home: not populated | [239-787](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=239-787) | `/researcher` | B1 |
+| All studies list (two tab states) | [252-563](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=252-563), [255-800](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=255-800) | `/researcher` | B1 |
+| Set up a study (frame named "Daily-check-in") | [239-850](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=239-850) | `/researcher/studies/new` | B1, B7 |
+| Set up a study: errors (frame named "Daily-check-in-error") | [250-399](https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-Project-design-board?node-id=250-399) | `/researcher/studies/new` | B1, R-M3 |
+| Publish your study | on the board right of Set up a study; frame not identified by name | `/researcher/studies/new` (confirm step) | B2 |
+
+Unidentified frames: `Frame 14` (`220:117`, 490 × 700) and `Frame 15` (`239:805`, 1440 × 400).
+
+### Gaps
+
+**No high-fidelity version yet.** Build these from the design system (§2) and the
+patterns in §3, using the wireframe in §4 for layout where one exists:
+
+| Screen | Build it as |
+|---|---|
+| Blocked: wrong role | Results layout: white card, error alert, Primary "Go to my home" |
+| Rejected applicant | Results layout: neutral (`warning`) badge, the standard kind message, join-by-code box |
+| Publish success / share | Success alert, card with copy field (link), join code and QR. Primary "Download QR", Secondary "Copy link" |
+| Researcher study dashboard | Stat tiles (applied / approved / target, owed), sign-ups by source chart (`chart-1…5`), recruitment progress bar |
+| Approve / reject applicants | Table like My studies with Pending badges; Primary Approve; Secondary Reject opens a dialog for the reason (≥ 10 chars) |
+| Rewards / claims | Table, one row per milestone, Unlocked / Issued badges, Primary "Mark issued" with a confirm dialog |
+| Admin overview, admin users | My-studies table pattern; role in a dropdown; admin's own row disabled |
+| Settings, delete account | Profile form card; separate card with a destructive button and confirmation |
+
+**Result states with no route:** "Eligibility results: approved" and "full" are
+states after `apply_to_study`, shown on `/onboarding/:studyId`. The per-study
+participant dashboard has no route of its own; §7 has one `/participant`.
+
+**Design vs contract differences (for the team to resolve, not changed here)**
+
+- **Demographic quotas** (age band, gender, location) on Set up a study and in the
+  eligibility questionnaire. No quota columns in `studies`.
+- Set up a study also has **minimum participants**, a separate **closing date for new
+  participants**, a **maximum reward** field and **Save as draft**. Only the payment
+  threshold exists (`studies.payment_threshold_percent`); maximum reward could be
+  derived from `rewards.amount_pence`.
+- Set up a study shows a **budget line** ("£100 maximum reward × 30 participants =
+  £3,000") and an earnings-per-milestone table.
+- Researcher lists show **Recruited** and **Owed** (unlocked but not issued rewards).
+  "Owed" needs a stat the contract doesn't have.
+- Participant home has **join by code** and a **Past studies** table (several
+  studies per participant). The contract has `/join/:code` and one dashboard.
+- Participant earnings text ("50% complete = £50 earned", "Next step: 70% = £70")
+  must come from `get_participation_summary` (rule R-P5), not be calculated.
+- Log in has **Forgot password?**, which isn't a feature in 02.
+- The study landing page has a terms / consent checkbox. No consent column exists.
+- The daily check-in asks device, sleep, average heart rate and steps; model these
+  as `task_questions`.
+
+---
+
+## 2. Design system (tokens)
+
+### Colours
+
+| Token | Hex | Used for |
+|---|---|---|
+| `primary` | `#245B45` | Primary buttons, brand, links, progress fill, ticked controls, table rules, focus ring |
+| `primary-foreground` | `#FFFFFF` | Text on primary |
+| `secondary` / `accent` | `#DDEBE1` | Secondary buttons, Third-button hover, progress track, Recruiting/Active badges |
+| `secondary-foreground` | `#245B45` | Text on the tint |
+| `background` | `#F8FAF7` | Page background |
+| `card` | `#FFFFFF` | Header, cards, inputs, Third buttons |
+| `foreground` | `#26352D` | Headings and body text |
+| `muted-foreground` | `#66736A` | Subtitles, placeholders, helper text, disabled text |
+| `muted` | `#F2F6F3` | Subtle fills (not in the designs; lightest tint that keeps 4.5:1 for muted text) |
+| `success` | `#DDEBE1` (+ `#26352D` text) | Success and information alerts |
+| `warning` | `#F3EBD8` (+ `#26352D` text) | Warning alerts, Completed/Pending badges |
+| `destructive` / `destructive-subtle` | `#B3261E` / `#FCE9E7` | Error alerts, input error borders and messages |
+| `border` | `#DDEBE1` | Card outlines, dividers, header bottom border |
+| `input` | `#66736A` | Input, select, checkbox borders |
+| `chart-1…5` | `#245B45` → `#DDEBE1` | Chart series (green and tints; the designs have no charts yet) |
+
+All text pairs meet WCAG AA; ratios are listed in `index.css`.
+
+### Typography: Inter
+
+| Token | Size / weight | Design system name |
+|---|---|---|
+| `text-hero` | 30 px semibold | Page heading |
+| `text-section` | 24 px semibold | Section heading |
+| `text-subsection` | 20 px semibold | Subsection heading, brand |
+| `text-body` | 16 px regular / semibold | Regular body / Button text |
+| `text-helper` | 14 px regular / medium | Small body / Label text |
+
+The app uses `font-semibold` wherever the old wireframes used bold.
+
+### Size, shape, spacing
+
+| Token | Value | Used for |
+|---|---|---|
+| `h-button` | 48 px | Buttons |
+| `h-input` | 48 px | Inputs and selects (320 px wide in the designs) |
+| `h-nav` | 72 px | Header bar |
+| `max-w-content` | 1296 px | Content width (1440 frame, 72 px margins) |
+| `rounded-xs` | 4 px | Checkboxes |
+| `rounded-sm` | 8 px | Buttons, inputs, selects, badges |
+| `rounded-md` | 12 px | Cards, panels, alerts, stat tiles |
+| `rounded-lg` | 20 px | Dialogs |
+| Progress bar | 8 px tall, fully rounded | |
+
+Radii are estimated from the export. No shadows. Desktop only (1440 px); the app
+must still be responsive.
+
+---
+
+## 3. Components
+
+| Component | Design system | In code |
+|---|---|---|
+| Header | White bar, bottom border, brand at left; links at right as Secondary buttons, the last as Primary | `components/layout/TopNav.tsx` |
+| Primary button | Green fill, white text; hover, disabled (tint + muted text), focus ring | `Button` (default) |
+| Secondary button | Tint fill, green text | `Button variant="secondary"` |
+| Third button | White fill, green text, tint on hover | `Button variant="outline"` |
+| Text / password input | 48 px, white, 1 px `input` border, red border on error; eye icon on password | `Input` |
+| Dropdown | Same as input, chevron at right | `Select` |
+| Checkbox, checkbox with label, radio | Green when on | `Checkbox`, `RadioGroup` |
+| Card | White, 12 px radius, `border` outline, title + muted description | `Card` |
+| Status badge | Recruiting, Active (tint); Completed, Pending (warm) | `components/shared/StatusBadge.tsx` |
+| Alert | Success, Information (tint), Warning (warm), Error (red tint) with an icon | `Alert` (`success`, `warning`, `destructive`) |
+| Progress bar, progress ring | Green on tint; ring shows % in the middle | `Progress`, `ProgressRing` |
+| Table | Thin rules (green / grey), status as text or badge | `Table` |
+| Filter tabs | All / Active / Draft / Closed | `Tabs` |
+| Empty state | White card, centred message, Primary action | `EmptyState` |
+| Page heading | 30 px semibold, often with a smaller label above (e.g. "Eligibility results") | `text-hero` |
+
+---
+
+## 4. Wireframes (superseded)
+
+The greyscale wireframes on page `0:1` of an earlier copy of the board. They're
+kept only as layout reference for screens with no high-fidelity version.
+
+### Screen map
 
 Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=`
 
-### Authentication + public
+#### Authentication + public
 
 | Figma frame name | Frame link | Route (04 §7) | Feature IDs (02) |
 |---|---|---|---|
@@ -39,7 +212,7 @@ Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-
 | Log in page | [69-1309](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1309) | `/login` | A2, A3 |
 | Blocked: wrong role | [69-1271](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1271) | — (see Gaps) | A3 |
 
-### Participant: home and join flow
+#### Participant: home and join flow
 
 | Figma frame name | Frame link | Route (04 §7) | Feature IDs (02) |
 |---|---|---|---|
@@ -53,7 +226,7 @@ Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-
 | Eligibility results: eligible | [69-1463](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1463) | — (see Gaps) | C3, C5 |
 | Eligibility results: group full | [69-1556](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1556) | — (see Gaps) | C2, C7 |
 
-### Participant: active study
+#### Participant: active study
 
 | Figma frame name | Frame link | Route (04 §7) | Feature IDs (02) |
 |---|---|---|---|
@@ -64,7 +237,7 @@ Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-
 | Check in: already submitted | [69-1581](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1581) | `/participant/tasks/:taskId` (state) | D2 |
 | Check in: value error | [69-1992](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1992) | `/participant/tasks/:taskId` (state) | D2 |
 
-### Researcher
+#### Researcher
 
 | Figma frame name | Frame link | Route (04 §7) | Feature IDs (02) |
 |---|---|---|---|
@@ -77,7 +250,7 @@ Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-
 | Publish: success and share page | [69-1707](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1707) | `/researcher/studies/:studyId` (closest; see Gaps) | B2, B3, B4 |
 | Study dashboard | [69-1366](https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-Project-design-board--Copy-?node-id=69-1366) | `/researcher/studies/:studyId` | C6, B3 |
 
-### Gaps
+#### Wireframe gaps (historical)
 
 **Frames with no matching route**
 
@@ -105,148 +278,3 @@ Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-
 **Features with no screen at all:** A4, A5, A6, B5, B6, C5, C8, D6, D7, D8, D9, E1–E4.
 (D3 progress % and D4 milestones are covered by the participant study dashboard
 frames `69-1814` and `69-1300`.)
-
-**Design vs contract differences (for the team to resolve, not changed here)**
-
-- **Resolved (contract change 2026-11-18, `contract/reward-model`):** the reward
-  model now follows the design: **% completion with a reward every 10%** above a
-  payment threshold (`studies.payment_threshold_percent`, `rewards.completion_percent`,
-  `rewards.amount_pence`, rules R-M1–R-M9). The points, levels and 80% streak model
-  has been removed.
-- The daily check-in collects device, sleep hours, average heart rate and steps.
-  `task_questions` can model this (`single_choice`, `number`, `yes_no`), but there's no fixed check-in shape.
-- The eligibility form asks for age band, gender and location, and the study
-  dashboard shows **quota progress** by those fields. There are no quota columns in `studies`.
-- "Set up a study" has fields that aren't in `studies`: closing date for new
-  participants and minimum participants. (Payment threshold is now
-  `studies.payment_threshold_percent`; maximum reward isn't stored, it's the sum
-  of the study's `rewards.amount_pence`.) It also has a **Save as draft** button.
-- Participant home has a **join-by-code** input (e.g. `ABCDEF-12`). The contract
-  only has `/join/:code` (8-char code) and `get_study_by_source_code`.
-- The study landing page has a data-consent checkbox. No consent column exists.
-
----
-
-## 2. Design tokens (from Figma)
-
-The file defines **no** paint styles, text styles, effect styles or variables.
-The values below are the raw values used on the layers. The colour names are
-proposed here, because Figma has none.
-
-> **Scale note:** the screens are drawn at **516 px wide** with **10 px** body
-> text. That looks like a half-scale desktop wireframe. If you build at about
-> 1032 px desktop width, double the sizes and spacing below. This is an
-> inference, not something the file states.
-
-### Colours: UI
-
-| Proposed name | Hex | Where it's used |
-|---|---|---|
-| `surface` | `#FFFAFA` | Screen background, outline-button fill, inputs |
-| `white` | `#FFFFFF` | Progress-bar track, some screen backgrounds, text on dark |
-| `grey-200` | `#E0E0E0` | QR code placeholder |
-| `grey-300` | `#D9D9D9` | Panels / stat cards, nav tabs, logo circle, filled inputs (sign-up) |
-| `grey-600` | `#757575` | Nav bar, dark info cards, progress fill, secondary text |
-| `grey-700` | `#505050` | Secondary text, landing "step" cards |
-| `ink` | `#1E1E1E` | Primary button fill, main text |
-| `black` | `#000000` | Text, input/button outlines, table row dividers |
-| `error` | `#B3261E` | Invalid input text (join code error) |
-| `success` | `#35BC33` | "Success" eligibility banner |
-
-### Colours: board only (not UI)
-
-These colour the iteration areas on the board and shouldn't be used in the app:
-`#FB9898` (auth, pink), `#4BDE1A` (new study, green), `#14D5EB` (view study, cyan), `#D07124` (researcher, orange), `#CCE8E3`, `#C7C8FF`.
-
-### Typography
-
-| Token | Value |
-|---|---|
-| Font family | **Inter** (only family in the file) |
-| Weights | Bold (≈81% of text runs), Regular |
-| Line height | Auto everywhere (no fixed line heights) |
-
-| Size (px) | Weight | Used for |
-|---|---|---|
-| 9 | Bold | Small helper text |
-| 10 | Bold / Regular | Body, labels, buttons, nav, tables (by far the most common) |
-| 14 | Bold | Hero heading on landing page |
-| 16 | Bold | Large numbers |
-| 20 | Bold | Progress ring percentage |
-| 24 | Bold | "Success" banner heading |
-
-Sizes 24 / 40 / 48 / 96 also appear as board annotations (screen labels and
-section titles). Those aren't UI type.
-
-### Spacing (measured, no tokens defined)
-
-| Measure | Value |
-|---|---|
-| Screen side inset | 8–10 px (most common left offsets: 8, 9, 10) |
-| Nav bar height | 26 px |
-| Input height | 24 px |
-| Button height | 18–21 px |
-| Small square marks | 15–16 px (icons, reward step cells 30–32 × 16) |
-
-The vertical rhythm isn't consistent enough to name a scale. A 4 px base
-(4 / 8 / 12 / 16 / 24) would cover what's drawn.
-
-### Border radius
-
-| Token | Value | Used on |
-|---|---|---|
-| `radius-none` | 0 | Nav bar, panels, cards, stat tiles |
-| `radius-sm` | 4 | Buttons, inputs, selects, reward step cells |
-| `radius-md` | 5 | Progress bars |
-| `radius-lg` | 10 | Confirmation dialog, notice pill inside it |
-
-### Borders
-
-1 px black (`#000000`) on inputs, outline buttons and table row dividers.
-2 px is used for a few lines.
-
-### Shadows
-
-**None.** No layer has a drop or inner shadow.
-
-### Breakpoints
-
-**None defined.** Every screen is a single desktop-width mock-up (516 px wide).
-There are no mobile or tablet variants, although the features doc says
-"responsive web instead" of native apps.
-
----
-
-## 3. Reusable components seen
-
-None of these are Figma components. They're repeated groups of shapes, and the
-"Seen on" column gives example screens.
-
-| Component | Description | Seen on |
-|---|---|---|
-| **Top nav bar** | 26 px `grey-600` bar: round "logo" at left, a "Home" tab, an "Account" button at right. Public variant: "About", "Log in", "Sign up". | Every screen |
-| **Primary button** | `ink` fill, white Bold 10 text, radius 4, ~20 px tall (widths 41–109) | Daily check-in, Publish study, Join this study, New study |
-| **Secondary (outline) button** | `surface` fill, 1 px black border, radius 4 | Back, Open, Share, Copy, Download QR, Save as draft, Back to home |
-| **Text input** | Label (Bold 10) above an outlined box, 24 px tall, radius 4 | Set up a study, Daily check-in |
-| **Filled input (older style)** | Borderless `grey-300` box. Inconsistent with the outlined input. | Sign up page |
-| **Select / dropdown** | Outlined input with a chevron at right | Eligibility questionnaire, Daily check-in (Device) |
-| **Yes / No toggle** | Two side-by-side buttons; selected = `ink` fill | Daily check-in |
-| **Checkbox** | Square with a consent label | Study landing page |
-| **Field error** | "!" in a 15 px circle + message under the field | Set up a study: errors, Participant home: error |
-| **Error summary banner** | "[number] things to fix before submission" panel | Set up a study: errors |
-| **Status banner / message card** | `grey-600` card with a title and a supporting line (pending, group full, already checked in, check-in done with tick). Green `success` variant. | Eligibility results, Check-in states |
-| **Panel / card** | `grey-300` (light) or `grey-600` (dark) block, radius 0 | Dashboards, landing page |
-| **Stat tile** | Card with a label and one big value ("54 / 80", "34", "£2,100") | Study dashboard |
-| **Progress bar** | `grey-600` fill on a white track, radius 5 | Check-in sidebar, quota progress, sign-ups by source |
-| **Progress ring** | 90 px donut with % and "Complete" in the middle, "£X earned so far" under it | Participant study dashboard |
-| **Reward steps (milestone tracker)** | 10 cells, one per 10%: grey = no reward yet, black = earned/current, white = future. "Here" marker, "Next milestone: 60% = £60". | Participant study dashboard |
-| **Data table** | Bold header row, rows split by 1 px black lines, right-aligned status/value column | Researcher home, study dashboard, recent activity, earnings table |
-| **Filter tabs** | Text tabs (All / Active / Draft / Closed); active one underlined | Researcher home |
-| **Copy field** | Outlined field with an inline "Copy" button | Publish: success and share |
-| **QR code placeholder** | `grey-200` square, radius 4 | Publish: success and share |
-| **Confirmation dialog** | `grey-600` box, radius 10, notice pill, summary list, Go back / Publish buttons | Publish: confirmation |
-| **Empty state** | Card with a message ("You haven't created any studies yet.") and actions | Active studies (empty), Participant home: empty |
-| **Hero + step cards** | Heading, two role buttons, three "Step N" cards | Landing page |
-| **Falling-behind warning** | **Not in the design.** D9 needs a warning on the participant dashboard when `is_behind_schedule` is true (rule R-M9). | — |
-
-Designer annotations (numbered 20 px circles and arrows) are notes, not UI.

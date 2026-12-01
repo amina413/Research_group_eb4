@@ -9,10 +9,10 @@ interface EmptyStateProps {
 /** Card with a message and actions, e.g. "You haven't created any studies yet." (06 §3). */
 export function EmptyState({ message, children }: EmptyStateProps) {
   return (
-    <Card className="bg-muted ring-0">
-      <CardContent className="flex flex-col items-start gap-4">
-        <p className="font-bold">{message}</p>
-        {children && <div className="flex flex-wrap gap-2">{children}</div>}
+    <Card>
+      <CardContent className="flex flex-col items-center gap-4 py-4 text-center">
+        <p className="text-subsection font-semibold">{message}</p>
+        {children && <div className="flex flex-wrap justify-center gap-2">{children}</div>}
       </CardContent>
     </Card>
   )

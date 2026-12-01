@@ -141,7 +141,7 @@ export function QuestionField({ question, control, error }: QuestionFieldProps) 
             const selected = asArray(field.value)
             return (
               <fieldset className="flex flex-col gap-3" aria-describedby={describedBy(error && errorId)} aria-invalid={invalid}>
-                <legend className="mb-1 font-bold">
+                <legend className="mb-1 font-semibold">
                   <QuestionLabel question={question} />
                 </legend>
                 {choicesOf(question).map((c, i) => {
@@ -175,7 +175,7 @@ export function QuestionField({ question, control, error }: QuestionFieldProps) 
             const hint = min_label && max_label ? `${min} = ${min_label}, ${max} = ${max_label}` : undefined
             return (
               <fieldset className="flex flex-col gap-3">
-                <legend id={legendId} className="mb-1 font-bold">
+                <legend id={legendId} className="mb-1 font-semibold">
                   <QuestionLabel question={question} />
                 </legend>
                 {hint && (
@@ -210,7 +210,7 @@ export function QuestionField({ question, control, error }: QuestionFieldProps) 
           case 'yes_no':
             return (
               <fieldset className="flex flex-col gap-3" aria-describedby={describedBy(error && errorId)} aria-invalid={invalid}>
-                <legend className="mb-1 font-bold">
+                <legend className="mb-1 font-semibold">
                   <QuestionLabel question={question} />
                 </legend>
                 {/* Named by the fieldset legend; not labelled again so it isn't announced twice. */}

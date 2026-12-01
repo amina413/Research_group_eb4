@@ -40,7 +40,7 @@ export default function LoginPage() {
 
   return (
     <section aria-labelledby="login-title" className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 id="login-title" className="text-hero font-bold">
+      <h1 id="login-title" className="text-hero font-semibold">
         Log in
       </h1>
 
@@ -71,7 +71,7 @@ export default function LoginPage() {
         <Link
           to={registerHref}
           state={location.state}
-          className="font-bold text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          className="font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           New participant? Create an account
         </Link>

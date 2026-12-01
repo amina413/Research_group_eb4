@@ -91,11 +91,11 @@ function ColourSwatch({ swatch }: { swatch: Swatch }) {
 
   return (
     <li className="overflow-hidden rounded-sm border">
-      <div className={`${swatch.bg} ${swatch.fg ?? ''} flex h-input items-center px-3 font-bold`}>
+      <div className={`${swatch.bg} ${swatch.fg ?? ''} flex h-input items-center px-3 font-semibold`}>
         {swatch.fg ? 'Aa' : ''}
       </div>
       <div className="flex flex-col gap-1 p-3 text-helper">
-        <span className="font-bold">{swatch.name}</span>
+        <span className="font-semibold">{swatch.name}</span>
         <span className="text-muted-foreground">{values?.bg}</span>
         {values?.ratio != null && (
           <span className={passes ? 'text-success' : 'text-destructive'}>
@@ -145,7 +145,7 @@ const SPACING = [
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4 border-t pt-8" aria-labelledby={title}>
-      <h2 id={title} className="text-hero font-bold">
+      <h2 id={title} className="text-hero font-semibold">
         {title}
       </h2>
       {children}
@@ -162,7 +162,7 @@ export default function StyleguidePage() {
 
       <main className="mx-auto flex max-w-content flex-col gap-8 px-inset py-8 md:px-inset-lg">
         <header className="flex flex-col gap-2">
-          <h1 className="text-banner font-bold">Styleguide</h1>
+          <h1 className="text-banner font-semibold">Styleguide</h1>
           <p className="text-muted-foreground">
             Dev only. Colours are <strong>placeholders</strong> until the designer delivers the final palette.
           </p>
@@ -180,7 +180,7 @@ export default function StyleguidePage() {
           <ul className="flex flex-col gap-4">
             {TYPE_SCALE.map((t) => (
               <li key={t.name} className="flex flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
-                <span className={`${t.cls} font-bold`}>The quick brown fox</span>
+                <span className={`${t.cls} font-semibold`}>The quick brown fox</span>
                 <span className="text-helper text-muted-foreground">
                   text-{t.name} · {t.note}
                 </span>
@@ -265,7 +265,7 @@ export default function StyleguidePage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <span id="sg-yesno" className="font-bold">
+              <span id="sg-yesno" className="font-semibold">
                 Did you sleep more than 7 hours?
               </span>
               <YesNoToggle value={yesNo} onChange={setYesNo} aria-labelledby="sg-yesno" />
@@ -334,11 +334,11 @@ export default function StyleguidePage() {
             <ProgressRing value={50} />
             <div className="flex flex-1 flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <span className="text-helper font-bold">Quota: age 18–24</span>
+                <span className="text-helper font-semibold">Quota: age 18–24</span>
                 <Progress value={68} aria-label="Quota age 18–24" />
               </div>
               <div className="flex flex-col gap-2">
-                <span className="text-helper font-bold">Sign-ups from posters</span>
+                <span className="text-helper font-semibold">Sign-ups from posters</span>
                 <Progress value={30} aria-label="Sign-ups from posters" />
               </div>
             </div>

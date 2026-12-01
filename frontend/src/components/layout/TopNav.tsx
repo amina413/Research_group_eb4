@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BRAND_NAME } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 export interface NavItem {
@@ -16,39 +17,37 @@ interface TopNavProps {
   className?: string
 }
 
-/** Top nav bar (06 §3): logo at left, tabs, actions at right. */
+/**
+ * Header bar (06 §3): brand at left; links at right as Secondary buttons, with the
+ * last action as the Primary button (e.g. "Sign up", "Home").
+ */
 export function TopNav({ items, actions = [], onSignOut, className }: TopNavProps) {
-  const linkClass =
-    'inline-flex h-button items-center rounded-sm px-3 font-bold outline-none hover:bg-primary-foreground/10 focus-visible:ring-3 focus-visible:ring-primary-foreground/60'
+  const base =
+    'inline-flex h-button items-center rounded-sm px-4 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+  const secondary = cn(base, 'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]')
+  const primary = cn(base, 'bg-primary text-primary-foreground hover:bg-primary/90')
+  const links = [...items, ...actions]
 
   return (
-    <header className={cn('bg-primary text-primary-foreground', className)}>
+    <header className={cn('border-b border-border bg-card', className)}>
       <nav
         aria-label="Main"
         className="mx-auto flex h-nav max-w-content items-center gap-2 px-inset md:px-inset-lg"
       >
-        <span aria-hidden className="size-mark shrink-0 rounded-full bg-primary-foreground/80" />
-        <span className="sr-only">Logo</span>
-        <ul className="flex items-center gap-1">
-          {items.map((item) => (
+        <Link to="/" className="rounded-sm text-subsection font-semibold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          {BRAND_NAME}
+        </Link>
+        <ul className="ml-auto flex items-center gap-2">
+          {links.map((item, i) => (
             <li key={item.label}>
-              <Link to={item.to} className={linkClass}>
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <ul className="ml-auto flex items-center gap-1">
-          {actions.map((item) => (
-            <li key={item.label}>
-              <Link to={item.to} className={linkClass}>
+              <Link to={item.to} className={i === links.length - 1 && !onSignOut ? primary : secondary}>
                 {item.label}
               </Link>
             </li>
           ))}
           {onSignOut && (
             <li>
-              <button type="button" onClick={onSignOut} className={linkClass}>
+              <button type="button" onClick={onSignOut} className={primary}>
                 Sign out
               </button>
             </li>
