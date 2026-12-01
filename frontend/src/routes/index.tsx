@@ -9,5 +9,7 @@ async function loadDevRoutes(): Promise<RouteObject[]> {
 
 export async function createRouter() {
   const devRoutes = await loadDevRoutes()
-  return createBrowserRouter([...devRoutes, ...appRoutes])
+  return createBrowserRouter([...devRoutes, ...appRoutes], {
+    basename: import.meta.env.BASE_URL,
+  })
 }
