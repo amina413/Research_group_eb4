@@ -5,28 +5,13 @@
 import type { RouteObject } from 'react-router-dom'
 import { ROUTES } from '@contract/routes'
 import { AppShell } from '@/app/AppShell'
+import {
+  SettingsPage, AdminOverviewPage, AdminUsersPage, OnboardingPage, ParticipantDashboardPage, ParticipantPendingPage, ParticipantRewardsPage, ParticipantTaskPage, JoinPage, ForgotPasswordPage, ResetPasswordPage, RegisterPage, NewStudyPage, ResearcherStudiesPage, StudyOverviewPage, StudyParticipantsPage, StudyRewardsPage, StudyTasksPage,
+} from '@/routes/lazyPages'
 import { RedirectIfSignedIn, RequireApprovedEnrolment, RequirePendingEnrolment, RequireRole } from '@/features/auth/guards'
-import SettingsPage from '@/pages/account/SettingsPage'
-import AdminOverviewPage from '@/pages/admin/AdminOverviewPage'
-import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import NotFoundPage from '@/pages/NotFoundPage'
-import OnboardingPage from '@/pages/participant/OnboardingPage'
-import ParticipantDashboardPage from '@/pages/participant/ParticipantDashboardPage'
-import ParticipantPendingPage from '@/pages/participant/ParticipantPendingPage'
-import ParticipantRewardsPage from '@/pages/participant/ParticipantRewardsPage'
-import ParticipantTaskPage from '@/pages/participant/ParticipantTaskPage'
 import HomePage from '@/pages/public/HomePage'
-import JoinPage from '@/pages/public/JoinPage'
-import ForgotPasswordPage from '@/pages/public/ForgotPasswordPage'
 import LoginPage from '@/pages/public/LoginPage'
-import ResetPasswordPage from '@/pages/public/ResetPasswordPage'
-import RegisterPage from '@/pages/public/RegisterPage'
-import NewStudyPage from '@/pages/researcher/NewStudyPage'
-import ResearcherStudiesPage from '@/pages/researcher/ResearcherStudiesPage'
-import StudyOverviewPage from '@/pages/researcher/StudyOverviewPage'
-import StudyParticipantsPage from '@/pages/researcher/StudyParticipantsPage'
-import StudyRewardsPage from '@/pages/researcher/StudyRewardsPage'
-import StudyTasksPage from '@/pages/researcher/StudyTasksPage'
 
 export const appRoutes: RouteObject[] = [
   {

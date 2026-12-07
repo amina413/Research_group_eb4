@@ -3,49 +3,41 @@
 Owner: Mina. Vite + React + TypeScript. Runs entirely on mock data until backend
 features are ready.
 
-## First-time set-up (do once)
+## Getting started
 
 From inside `frontend/`:
 
 ```bash
-# 1. Scaffold Vite into this folder (keep the existing src/ folders when asked)
-npm create vite@latest . -- --template react-ts
 npm install
-
-# 2. Core libraries
-npm install react-router-dom @tanstack/react-query @supabase/supabase-js \
-  react-hook-form zod @hookform/resolvers qrcode.react recharts papaparse \
-  canvas-confetti framer-motion
-npm install -D @types/papaparse @types/canvas-confetti
-
-# 3. Tailwind + shadcn/ui — follow the current Vite guide at https://ui.shadcn.com/docs/installation/vite
-npx shadcn@latest init
-
-# 4. Env
-cp .env.example .env.local
+cp .env.example .env.local   # mocks on by default
+npm run dev                  # http://localhost:5173/Research_group_eb4/
 ```
 
-## Let the frontend import `/contract`
+| Script | What it does |
+|---|---|
+| `npm run dev` | Dev server. A "Dev" panel (bottom corner, dev only) switches the signed-in role. |
+| `npm test` | Vitest + Testing Library against the real route tree and mock services |
+| `npm run lint` | oxlint |
+| `npm run build` | Type-check and production build (pages are code-split per route) |
 
-`vite.config.ts`:
-```ts
-import path from 'node:path';
-// inside defineConfig({...})
-resolve: {
-  alias: {
-    '@': path.resolve(__dirname, './src'),
-    '@contract': path.resolve(__dirname, '../contract'),
-  },
-},
-server: { fs: { allow: ['..'] } },
-```
+Mock accounts: `participant@example.com`, `researcher@example.com`,
+`admin@example.com`, password `password123`. Mock data is kept in
+`localStorage`; clear it to start again from the seed data.
 
-`tsconfig.app.json` → `compilerOptions`:
-```json
-"baseUrl": ".",
-"paths": { "@/*": ["./src/*"], "@contract/*": ["../contract/*"] }
-```
-and add `"../contract"` to `include`.
+`/contract` is imported as `@contract/...` (alias in `vite.config.ts` and
+`tsconfig.app.json`).
+
+## Pages
+
+| Area | Routes | Features |
+|---|---|---|
+| Public | `/`, `/join/:code`, `/login`, `/register`, `/forgot-password`, `/reset-password` | A1, A2, A7, C1, C2 |
+| Participant | `/onboarding/:studyId`, `/participant/pending`, `/participant`, `/participant/tasks/:taskId`, `/participant/rewards` | C3, C4, D1–D7, D9 |
+| Researcher | `/researcher`, `/researcher/studies/new`, `/researcher/studies/:studyId` (+ `/tasks`, `/participants`, `/rewards`) | B1–B7, C5–C8, E4 |
+| Admin | `/admin`, `/admin/users` | E1–E4, A6 |
+| Any signed-in user | `/settings` | A4, A5 |
+
+Every page runs on mock data. D8 (email reminders) is backend-only.
 
 ## Mock vs real data
 
@@ -54,14 +46,6 @@ and add `"../contract"` to `include`.
 
 Switching a feature to the real backend = implement its file in
 `services/supabase/`. Pages, hooks and components don't change.
-
-## Suggested build order (sprint 1)
-
-1. App shell, router, role guards (`A3`) with a mock signed-in user you can switch role on
-2. Study landing page `/join/:code` (`C1`, `C2`)
-3. Register + onboarding questionnaire (`A1`, `C3`, `C4`)
-4. Participant dashboard (`D1`, `D3`, `D4`)
-5. Researcher: create study + QR codes (`B1`–`B4`)
 
 ## Contract gaps
 
