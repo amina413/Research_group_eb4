@@ -1,10 +1,12 @@
 /** Display helpers. They format values; they never calculate progress or earnings (R-P5). */
 
-const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const wholePounds = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 0 })
+const poundsAndPence = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-/** 2500 → "£25", 1050 → "£10.50". */
+/** 2500 → "£25", 1050 → "£10.50" (never "£10.5"). */
 export function formatPence(pence: number | null | undefined): string {
-  return gbp.format((pence ?? 0) / 100)
+  const p = pence ?? 0
+  return (p % 100 === 0 ? wholePounds : poundsAndPence).format(p / 100)
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
