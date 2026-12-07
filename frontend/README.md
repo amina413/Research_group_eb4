@@ -60,10 +60,9 @@ study landing page (Figma 69-1190, 69-1452), which only gets data through
 | Researcher display name | — | "Run by [researcher name]". The RPC deliberately returns no researcher data. |
 | Maximum reward | — | "Earn up to [max reward]". No such field on `studies` or in the RPC. |
 | Recruitment closed date | — | "Recruitment closed on [date]". The RPC returns no date. |
-| `?code=` on `/login` | — | Keeps source tracking for existing users. Already used by the frontend; needs adding to contract §7, which only lists `?code=` on `/register`. |
 | Study quotas + quota progress | — | The eligibility questions (age band, gender, location) are ordinary onboarding questions. The researcher study dashboard design shows quota progress by those answers; there are no quota columns in `studies` and nothing returns quota progress. |
 | Researcher contact email | — | The "group full" result (69-1556) shows the researcher's email. `get_study_by_source_code` deliberately returns no researcher data, so C3 shows the message without it. |
 
 **Resolved:** data-use consent (`enrolments.consented_at`, `apply_to_study` `p_consent`, rule R-R8:
 a required checkbox on the onboarding form) and password reset (`/forgot-password`,
-`/reset-password`, feature A7) were added to the contract on 2026-12-07.
+`/reset-password`, feature A7) were added to the contract on 2026-12-07, and `?code=` on `/login` is now documented.
