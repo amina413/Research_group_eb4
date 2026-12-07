@@ -126,6 +126,7 @@ Spelling: British — `enrolment`, `enrolments` (one L). Do **not** mix with `en
 | `source_id` | `uuid` | yes | — | FK → `recruitment_sources.id`. How they found the study | Proposed |
 | `status` | `enrolment_status` | no | `'pending'` | | Proposed |
 | `applied_at` | `timestamptz` | no | `now()` | | Proposed |
+| `consented_at` | `timestamptz` | no | `now()` | When the participant agreed to the data-use statement on the onboarding form. Set by `apply_to_study` (R-R8) | Proposed |
 | `reviewed_at` | `timestamptz` | yes | — | | Proposed |
 | `reviewed_by` | `uuid` | yes | — | FK → `profiles.id` | Proposed |
 | `rejection_reason` | `text` | yes | — | | Proposed |
@@ -222,7 +223,7 @@ null
 | Function | Args | Returns | Who can call | Purpose | Status |
 |---|---|---|---|---|---|
 | `get_study_by_source_code` | `p_code text` | `{ study_id, title, description, eligibility_criteria, status, spots_left }` | anyone (anon) | Landing page for `/join/:code`. Never exposes researcher data | Proposed |
-| `apply_to_study` | `p_study_id uuid, p_source_code text, p_answers jsonb` | `enrolments` row | participant | Creates `pending` enrolment + onboarding response in one go. Fails if study not `recruiting` | Proposed |
+| `apply_to_study` | `p_study_id uuid, p_source_code text, p_answers jsonb, p_consent boolean` | `enrolments` row | participant | Creates `pending` enrolment (with `consented_at`) + onboarding response in one go. Fails if study not `recruiting`, or if `p_consent` is not `true` (R-R8) | Proposed |
 | `approve_enrolment` | `p_enrolment_id uuid` | `enrolments` row | researcher (own study), admin | Sets `approved`, bumps `approved_count`, sets study `full` at target, creates notification | Proposed |
 | `reject_enrolment` | `p_enrolment_id uuid, p_reason text` | `enrolments` row | researcher (own study), admin | Sets `rejected`, creates notification | Proposed |
 | `get_participation_summary` | `p_enrolment_id uuid` | see below | participant (own), researcher (own study), admin | Completion %, earnings and milestones for the dashboard | Proposed |
@@ -283,6 +284,8 @@ null
 | `/join/:code` | public | Study landing page (from QR / link) | Proposed |
 | `/login` | public | Sign in | Proposed |
 | `/register` | public | Sign up (keeps `?code=` so source is tracked) | Proposed |
+| `/forgot-password` | public | Ask for a password reset email (Supabase Auth `resetPasswordForEmail`, `redirectTo` = `${VITE_APP_URL}/reset-password`) | Proposed |
+| `/reset-password` | public | Set a new password from the reset email link (Supabase Auth `updateUser`) | Proposed |
 | `/onboarding/:studyId` | participant | Onboarding questionnaire | Proposed |
 | `/participant` | participant | Dashboard: progress %, milestones, earnings, today's tasks | Proposed |
 | `/participant/tasks/:taskId` | participant | Complete a task | Proposed |
@@ -321,3 +324,4 @@ QR codes encode: `${VITE_APP_URL}/join/${recruitment_sources.code}`.
 |---|---|---|---|
 | 2026-11-15 | Initial proposed contract | Mina (FE) | — pending backend review |
 | 2026-11-18 | Reward model: completion milestones replace the 80% streak, points and levels. Removed `streak_status` enum, `tasks.points`, `enrolments.total_points`, `rewards.level_required`, `rewards.requires_active_streak`, notification types `streak_grace` / `streak_broken`, RPC `evaluate_streaks`. Added `studies.payment_threshold_percent`, `rewards.completion_percent`, `rewards.amount_pence`, notification type `falling_behind`, RPC `evaluate_progress`. Renamed `tasks.counts_towards_streak` → `counts_towards_progress`. New `get_participation_summary` output. | Mina (FE) | — pending backend review |
+| 2026-12-07 | Consent and password reset: added `enrolments.consented_at`, `apply_to_study` arg `p_consent boolean` (must be `true`, rule R-R8), routes `/forgot-password` and `/reset-password` (Supabase Auth recovery flow, no new tables). | Mina (FE) | — pending backend review |
