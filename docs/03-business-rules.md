@@ -19,6 +19,7 @@ fill in details (numbers, edge cases) that still need team sign-off.
 | R-R6 | Onboarding questionnaire must be completed as part of applying. | BE (`apply_to_study`) | Agreed |
 | R-R7 | Pending applications are not counted toward the target — only approved ones. | BE | Proposed |
 | R-R8 | A participant must tick the data-use consent statement on the onboarding form to apply. `apply_to_study` refuses without `p_consent = true` and stores `enrolments.consented_at`. | BE (`apply_to_study`) + FE (form validation) | Proposed |
+| R-R9 | Quotas (`study_quotas`) are targets for balanced recruitment by onboarding answer (e.g. age band). They are shown to researchers with approved counts; they do not block applying or approving. Only `single_choice` onboarding questions can have quotas. | BE (`get_study_stats`, constraints) + FE (display) | Proposed |
 
 ## Progress and milestones
 
