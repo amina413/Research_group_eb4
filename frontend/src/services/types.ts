@@ -32,6 +32,8 @@ export interface ApplyToStudyInput {
   p_source_code: string | null
   /** Shape B: answers keyed by task_questions.id. */
   p_answers: Json
+  /** The participant ticked the data-use consent statement (R-R8). */
+  p_consent: boolean
 }
 
 /** C3 — a study's onboarding task and its questions, ordered by position. */

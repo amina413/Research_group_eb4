@@ -13,7 +13,7 @@ describe('CSV export (C8, R-X8)', () => {
     const { data, meta } = Papa.parse<Record<string, string>>(csv, { header: true })
 
     expect(data).toHaveLength(applicants.length)
-    expect(meta.fields).toEqual(expect.arrayContaining(['enrolment_id', 'status', 'source', 'Age band', 'Do you own a smartphone?']))
+    expect(meta.fields).toEqual(expect.arrayContaining(['enrolment_id', 'status', 'source', 'consented_at', 'Age band', 'Do you own a smartphone?']))
     expect(data.map((r) => r.enrolment_id)).toEqual(applicants.map((a) => a.enrolment.id))
     expect(data.every((r) => ['', 'Yes', 'No'].includes(r['Do you own a smartphone?']))).toBe(true)
     for (const p of listProfiles()) {

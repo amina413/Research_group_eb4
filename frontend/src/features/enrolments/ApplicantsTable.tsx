@@ -93,6 +93,8 @@ function Answers({ applicant }: { applicant: Applicant }) {
   if (applicant.answers.length === 0) return <p className="text-muted-foreground">No onboarding answers.</p>
   return (
     <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,16rem)_1fr]">
+      <dt className="font-semibold">Data-use consent</dt>
+      <dd>{applicant.enrolment.consented_at ? `Agreed on ${formatDate(applicant.enrolment.consented_at)}` : 'Not recorded'}</dd>
       {applicant.answers.map(({ question, answer }) => (
         <Fragment key={question.id}>
           <dt className="font-semibold">{question.prompt}</dt>

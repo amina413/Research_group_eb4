@@ -19,7 +19,7 @@ import type {
 } from '@contract/database.types';
 import { ROUTES } from '@contract/routes';
 import { ApplyError, AuthError, ReviewError, StudyError, TaskError } from '@/lib/errors';
-import { createAccount, deleteAccount, editProfile, findAccountByEmail, findProfileById, listProfiles as allProfiles } from '@/mocks/accounts';
+import { createAccount, deleteAccount, editProfile, findAccountByEmail, findProfileById, listProfiles as allProfiles, recoveringProfileId, setAccountPassword, startPasswordRecovery } from '@/mocks/accounts';
 import { today } from '@/mocks/dates';
 import { addTaskResponse, createPendingEnrolment, enrolmentsFor, enrolmentsTable, taskResponsesTable } from '@/mocks/enrolments';
 import { participationSummary, scheduleFor, isDone, studyStats } from '@/mocks/progress';
@@ -119,6 +119,34 @@ export async function signOut(): Promise<void> {
   setMockUserId(null);
 }
 
+/**
+ * A7 — Supabase `resetPasswordForEmail` with `redirectTo` = /reset-password.
+ * Always succeeds, so the page never reveals whether an email has an account.
+ * The mock has no email: the "link" is opened by visiting /reset-password.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await delay();
+  const account = findAccountByEmail(email);
+  if (account) startPasswordRecovery(account.profile.id);
+}
+
+/** A7 — true when the page was opened from a valid reset link (Supabase: a recovery session). */
+export async function hasPasswordRecovery(): Promise<boolean> {
+  await delay(100);
+  return recoveringProfileId() !== null;
+}
+
+/** A7 — Supabase `updateUser({ password })`. Signs the user in, as Supabase does. */
+export async function updatePassword(password: string): Promise<ProfileRow> {
+  await delay();
+  const id = recoveringProfileId();
+  const profile = id ? findProfileById(id) : undefined;
+  if (!id || !profile) throw new AuthError('recovery_expired');
+  setAccountPassword(id, password);
+  setMockUserId(id);
+  return profile;
+}
+
 // ---------- Recruitment (C1–C4) ----------
 
 /** get_study_by_source_code — never exposes researcher data (R-X5). */
@@ -150,6 +178,7 @@ export async function applyToStudy(input: ApplyToStudyInput): Promise<EnrolmentR
   const participantId = getMockUserId();
   if (!participantId) throw new Error('Not signed in');
 
+  if (input.p_consent !== true) throw new ApplyError('consent_required'); // R-R8
   const study = studiesTable.all().find((s) => s.id === input.p_study_id);
   if (study?.status !== 'recruiting') throw new ApplyError('study_not_recruiting'); // R-R3
   if (enrolmentsFor(participantId).some((e) => e.study_id === study.id)) throw new ApplyError('already_enrolled'); // R-R4

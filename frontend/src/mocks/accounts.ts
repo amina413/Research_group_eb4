@@ -24,6 +24,8 @@ const presetAccounts: MockAccount[] = [...Object.values(mockProfiles), ...genera
 }));
 
 const EDITS_KEY = 'kv6014.mockProfileEdits';
+const PASSWORDS_KEY = 'kv6014.mockPasswordChanges';
+const RECOVERY_KEY = 'kv6014.mockPasswordRecovery';
 const DELETED_KEY = 'kv6014.mockDeletedAccounts';
 
 type ProfileEdit = Partial<Pick<ProfileRow, 'role' | 'full_name' | 'date_of_birth' | 'updated_at'>>;
@@ -71,8 +73,10 @@ function saveRegistered(accounts: MockAccount[]): void {
 function allAccounts(): MockAccount[] {
   const edits = loadJson<Record<string, ProfileEdit>>(EDITS_KEY, {});
   const deleted = new Set(loadJson<string[]>(DELETED_KEY, []));
+  const passwords = loadJson<Record<string, string>>(PASSWORDS_KEY, {});
   return [...presetAccounts, ...loadRegistered()]
     .filter((a) => !deleted.has(a.profile.id))
+    .map((a) => (passwords[a.profile.id] ? { ...a, password: passwords[a.profile.id] } : a))
     .map((a) => (edits[a.profile.id] ? { ...a, profile: { ...a.profile, ...edits[a.profile.id] } } : a));
 }
 
@@ -118,4 +122,25 @@ export function createAccount(input: { full_name: string; email: string; passwor
   };
   saveRegistered([...loadRegistered(), { profile, password: input.password }]);
   return profile;
+}
+
+/** Password reset (A7): stands in for the emailed recovery link. */
+export function startPasswordRecovery(profileId: string): void {
+  saveJson(RECOVERY_KEY, profileId);
+}
+
+/** The account whose reset link was "opened", if any. */
+export function recoveringProfileId(): string | null {
+  const id = loadJson<string | null>(RECOVERY_KEY, null);
+  return id && findProfileById(id) ? id : null;
+}
+
+/** Sets a new password and uses up the recovery link. */
+export function setAccountPassword(profileId: string, password: string): void {
+  saveJson(PASSWORDS_KEY, { ...loadJson<Record<string, string>>(PASSWORDS_KEY, {}), [profileId]: password });
+  try {
+    localStorage.removeItem(RECOVERY_KEY);
+  } catch {
+    // ignore
+  }
 }

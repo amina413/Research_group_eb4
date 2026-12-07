@@ -54,6 +54,9 @@ export default function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <Link to={ROUTES.forgotPassword} className="self-start font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground">
+          Forgot your password?
+        </Link>
 
         {signIn.isError && (
           <Alert variant="destructive" className="border-destructive">

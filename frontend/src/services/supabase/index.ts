@@ -49,6 +49,18 @@ export async function signIn(_input: SignInInput): Promise<ProfileRow> {
   throw new NotImplemented('signIn');
 }
 
+export async function requestPasswordReset(_email: string): Promise<void> {
+  throw new NotImplemented('requestPasswordReset');
+}
+
+export async function hasPasswordRecovery(): Promise<boolean> {
+  throw new NotImplemented('hasPasswordRecovery');
+}
+
+export async function updatePassword(_password: string): Promise<ProfileRow> {
+  throw new NotImplemented('updatePassword');
+}
+
 /** A2. Waits on backend auth. */
 export async function signOut(): Promise<void> {
   throw new NotImplemented('signOut');

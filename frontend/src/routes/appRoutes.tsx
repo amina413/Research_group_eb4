@@ -17,7 +17,9 @@ import ParticipantRewardsPage from '@/pages/participant/ParticipantRewardsPage'
 import ParticipantTaskPage from '@/pages/participant/ParticipantTaskPage'
 import HomePage from '@/pages/public/HomePage'
 import JoinPage from '@/pages/public/JoinPage'
+import ForgotPasswordPage from '@/pages/public/ForgotPasswordPage'
 import LoginPage from '@/pages/public/LoginPage'
+import ResetPasswordPage from '@/pages/public/ResetPasswordPage'
 import RegisterPage from '@/pages/public/RegisterPage'
 import NewStudyPage from '@/pages/researcher/NewStudyPage'
 import ResearcherStudiesPage from '@/pages/researcher/ResearcherStudiesPage'
@@ -38,8 +40,11 @@ export const appRoutes: RouteObject[] = [
         children: [
           { path: ROUTES.login, element: <LoginPage /> },
           { path: ROUTES.register, element: <RegisterPage /> },
+          { path: ROUTES.forgotPassword, element: <ForgotPasswordPage /> },
         ],
       },
+      // Not behind RedirectIfSignedIn: Supabase signs the user in from the reset link.
+      { path: ROUTES.resetPassword, element: <ResetPasswordPage /> },
 
       // Participant
       {

@@ -5,17 +5,26 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm, type Resolver } from 'react-hook-form'
+import { Controller, useForm, type Resolver } from 'react-hook-form'
+import { z } from 'zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { TaskQuestionRow, TaskRow } from '@contract/database.types'
 import { ROUTES } from '@contract/routes'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { FieldError } from '@/components/shared/FieldError'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { getPendingSourceCode } from '@/features/auth/pendingSourceCode'
 import { buildAnswersSchema, emptyAnswers, toAnswers, type AnswerValues } from '@/features/enrolments/answersSchema'
 import { QuestionField } from '@/features/enrolments/QuestionField'
 import { useApplyToStudy, useOnboardingQuestions } from '@/features/enrolments/useEnrolments'
+import { CONSENT_STATEMENT } from '@/lib/constants'
 import { ApplyError } from '@/lib/errors'
+
+/** Form-only field for the consent box (R-R8). Not a question, so toAnswers() leaves it out. */
+const CONSENT = 'data_use_consent'
+const CONSENT_ERROR = 'Tick the box to agree before you continue'
 
 function ApplyErrorAlert({ error }: { error: unknown }) {
   if (error instanceof ApplyError && error.code === 'study_not_recruiting') {
@@ -25,6 +34,13 @@ function ApplyErrorAlert({ error }: { error: unknown }) {
         <AlertDescription className="text-destructive">
           This study group is full right now, so it isn't taking new participants.
         </AlertDescription>
+      </Alert>
+    )
+  }
+  if (error instanceof ApplyError && error.code === 'consent_required') {
+    return (
+      <Alert variant="destructive" className="border-destructive">
+        <AlertDescription className="text-destructive">{CONSENT_ERROR}.</AlertDescription>
       </Alert>
     )
   }
@@ -50,19 +66,21 @@ function OnboardingForm({ studyId, task, questions }: { studyId: string; task: T
   const apply = useApplyToStudy()
   // Read once: the code is cleared when the application succeeds.
   const [sourceCode] = useState(getPendingSourceCode)
-  const [schema] = useState(() => buildAnswersSchema(questions))
+  const [schema] = useState(() =>
+    buildAnswersSchema(questions).extend({ [CONSENT]: z.string().refine((v) => v === 'yes', CONSENT_ERROR) }),
+  )
   const {
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<AnswerValues>({
     resolver: zodResolver(schema) as unknown as Resolver<AnswerValues>,
-    defaultValues: emptyAnswers(questions),
+    defaultValues: { ...emptyAnswers(questions), [CONSENT]: '' },
   })
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await apply.mutateAsync({ p_study_id: studyId, p_source_code: sourceCode, p_answers: toAnswers(questions, values) })
+      await apply.mutateAsync({ p_study_id: studyId, p_source_code: sourceCode, p_answers: toAnswers(questions, values), p_consent: values[CONSENT] === 'yes' })
       void navigate(ROUTES.participantPending)
     } catch {
       // Shown by ApplyErrorAlert.
@@ -83,6 +101,31 @@ function OnboardingForm({ studyId, task, questions }: { studyId: string; task: T
         {questions.map((q) => (
           <QuestionField key={q.id} question={q} control={control} error={errors[q.id]?.message} />
         ))}
+
+        <Controller
+          control={control}
+          name={CONSENT}
+          render={({ field }) => (
+            <div className="flex items-start gap-3 rounded-md border bg-card p-4">
+              <Checkbox
+                ref={field.ref}
+                id="consent"
+                checked={field.value === 'yes'}
+                onCheckedChange={(v) => field.onChange(v === true ? 'yes' : '')}
+                onBlur={field.onBlur}
+                aria-invalid={errors[CONSENT] ? true : undefined}
+                aria-describedby={errors[CONSENT] ? 'consent-error' : undefined}
+                className="mt-0.5"
+              />
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="consent" className="text-body leading-normal font-normal">
+                  {CONSENT_STATEMENT}
+                </Label>
+                {errors[CONSENT] && <FieldError id="consent-error">{errors[CONSENT].message}</FieldError>}
+              </div>
+            </div>
+          )}
+        />
 
         {apply.isError && <ApplyErrorAlert error={apply.error} />}
 
