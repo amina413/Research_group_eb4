@@ -282,7 +282,7 @@ null
 |---|---|---|---|
 | `/` | public | Home / about | Proposed |
 | `/join/:code` | public | Study landing page (from QR / link) | Proposed |
-| `/login` | public | Sign in | Proposed |
+| `/login` | public | Sign in (keeps `?code=` so source is tracked for existing users) | Proposed |
 | `/register` | public | Sign up (keeps `?code=` so source is tracked) | Proposed |
 | `/forgot-password` | public | Ask for a password reset email (Supabase Auth `resetPasswordForEmail`, `redirectTo` = `${VITE_APP_URL}/reset-password`) | Proposed |
 | `/reset-password` | public | Set a new password from the reset email link (Supabase Auth `updateUser`) | Proposed |
@@ -324,4 +324,4 @@ QR codes encode: `${VITE_APP_URL}/join/${recruitment_sources.code}`.
 |---|---|---|---|
 | 2026-11-15 | Initial proposed contract | Mina (FE) | — pending backend review |
 | 2026-11-18 | Reward model: completion milestones replace the 80% streak, points and levels. Removed `streak_status` enum, `tasks.points`, `enrolments.total_points`, `rewards.level_required`, `rewards.requires_active_streak`, notification types `streak_grace` / `streak_broken`, RPC `evaluate_streaks`. Added `studies.payment_threshold_percent`, `rewards.completion_percent`, `rewards.amount_pence`, notification type `falling_behind`, RPC `evaluate_progress`. Renamed `tasks.counts_towards_streak` → `counts_towards_progress`. New `get_participation_summary` output. | Mina (FE) | — pending backend review |
-| 2026-12-07 | Consent and password reset: added `enrolments.consented_at`, `apply_to_study` arg `p_consent boolean` (must be `true`, rule R-R8), routes `/forgot-password` and `/reset-password` (Supabase Auth recovery flow, no new tables). | Mina (FE) | — pending backend review |
+| 2026-12-07 | Consent and password reset: added `enrolments.consented_at`, `apply_to_study` arg `p_consent boolean` (must be `true`, rule R-R8), routes `/forgot-password` and `/reset-password` (Supabase Auth recovery flow, no new tables). `/login` documented as keeping `?code=` (already used by the frontend). | Mina (FE) | — pending backend review |
