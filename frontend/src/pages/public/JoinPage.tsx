@@ -12,6 +12,7 @@ import { setPendingSourceCode } from '@/features/auth/pendingSourceCode'
 import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
 import { landingView } from '@/features/studies/landingView'
 import { useStudyLanding } from '@/features/studies/useStudyLanding'
+import { formatDate, formatPence } from '@/lib/format'
 
 function BackToHome() {
   return (
@@ -35,7 +36,8 @@ function InfoPanel({ title, children }: { title: string; children: React.ReactNo
 }
 
 /** Join card for a recruiting study. Signed out → sign up (keeps ?code=); participant → onboarding (C3). */
-function JoinCard({ code, studyId, spotsLeft }: { code: string; studyId: string; spotsLeft: number }) {
+function JoinCard({ code, study }: { code: string; study: StudyLandingInfo }) {
+  const spotsLeft = study.spots_left
   const { data: profile, isPending } = useCurrentProfile()
   const registerHref = `${ROUTES.register}?code=${encodeURIComponent(code)}`
 
@@ -45,13 +47,14 @@ function JoinCard({ code, studyId, spotsLeft }: { code: string; studyId: string;
         <p className="text-number font-semibold">
           {spotsLeft} {spotsLeft === 1 ? 'place' : 'places'} left
         </p>
+        <MaxReward study={study} />
         {isPending ? null : profile === null ? (
           <Button asChild>
             <Link to={registerHref}>Join this study</Link>
           </Button>
         ) : profile?.role === 'participant' ? (
           <Button asChild>
-            <Link to={ROUTES.onboarding(studyId)} onClick={() => setPendingSourceCode(code)}>
+            <Link to={ROUTES.onboarding(study.study_id)} onClick={() => setPendingSourceCode(code)}>
               Join this study
             </Link>
           </Button>
@@ -63,8 +66,32 @@ function JoinCard({ code, studyId, spotsLeft }: { code: string; studyId: string;
   )
 }
 
+/** "Earn up to £X" — the total comes from get_study_by_source_code (R-P5). */
+function MaxReward({ study }: { study: StudyLandingInfo }) {
+  if (study.max_reward_pence <= 0 && !study.includes_device) return null
+  return (
+    <p className="text-subsection font-semibold">
+      {study.max_reward_pence > 0 ? `Earn up to ${formatPence(study.max_reward_pence)}` : 'Earn rewards'}
+      {study.includes_device && <span className="block text-body font-normal text-muted-foreground">and keep the device if you finish</span>}
+    </p>
+  )
+}
+
+/** Public contact the researcher chose to show (never profile data, R-X5). */
+function Contact({ study }: { study: StudyLandingInfo }) {
+  if (!study.contact_email) return null
+  return (
+    <p>
+      Questions? Email{' '}
+      <a href={`mailto:${study.contact_email}`} className="font-semibold text-primary underline underline-offset-4">
+        {study.contact_email}
+      </a>
+    </p>
+  )
+}
+
 /** Shown instead of the join card when the study isn't taking sign-ups. */
-function NotAcceptingPanel({ title, text }: { title: string; text: string }) {
+function NotAcceptingPanel({ title, text, study }: { title: string; text: string; study: StudyLandingInfo }) {
   return (
     <section
       aria-labelledby="not-accepting-title"
@@ -74,15 +101,19 @@ function NotAcceptingPanel({ title, text }: { title: string; text: string }) {
         {title}
       </h2>
       <p>{text}</p>
+      <Contact study={study} />
     </section>
   )
 }
 
 function StudyHeader({ study }: { study: StudyLandingInfo }) {
   return (
-    <h1 id="study-title" className="text-hero font-semibold">
-      {study.title}
-    </h1>
+    <header className="flex flex-col gap-1">
+      <h1 id="study-title" className="text-hero font-semibold">
+        {study.title}
+      </h1>
+      {study.contact_name && <p className="text-muted-foreground">Run by {study.contact_name}</p>}
+    </header>
   )
 }
 
@@ -137,8 +168,9 @@ export default function JoinPage() {
               <InfoPanel title="What taking part means">{study.eligibility_criteria}</InfoPanel>
             )}
           </div>
-          <aside aria-label="Join this study">
-            <JoinCard code={code} studyId={study.study_id} spotsLeft={study.spots_left} />
+          <aside aria-label="Join this study" className="flex flex-col gap-4">
+            <JoinCard code={code} study={study} />
+            <Contact study={study} />
           </aside>
         </div>
       </article>
@@ -146,15 +178,16 @@ export default function JoinPage() {
   }
 
   // full (C2, rule R-R2) or closed
+  const closedOn = study.recruitment_closed_at ? ` on ${formatDate(study.recruitment_closed_at)}` : ''
   const notAccepting =
     view === 'full'
       ? {
           title: 'This study is full',
-          text: "It has reached its target number of participants, so it isn't taking new sign-ups.",
+          text: `It reached its target number of participants${closedOn}, so it isn't taking new sign-ups.`,
         }
       : {
           title: 'This study is no longer accepting participants',
-          text: 'Recruitment for this study has closed.',
+          text: `Recruitment for this study closed${closedOn}.`,
         }
 
   return (
@@ -162,7 +195,7 @@ export default function JoinPage() {
       <StudyHeader study={study} />
       <div className="flex flex-col gap-4 md:w-2/3">
         <Description study={study} />
-        <NotAcceptingPanel {...notAccepting} />
+        <NotAcceptingPanel {...notAccepting} study={study} />
         <BackToHome />
       </div>
     </article>

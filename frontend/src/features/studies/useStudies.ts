@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
 import { services } from '@/services'
-import type { StudyInput } from '@/services/types'
+import type { QuotaInput, StudyInput } from '@/services/types'
 
 export const studiesQueryKey = ['studies'] as const
 
@@ -65,4 +65,16 @@ export function usePublishStudy(studyId: string) {
 export function useCreateRecruitmentSource(studyId: string) {
   const invalidate = useInvalidateStudies()
   return useMutation({ mutationFn: (label: string) => services.createRecruitmentSource(studyId, label), onSuccess: invalidate })
+}
+
+/** C6, R-R9 — add a quota; stats (which carry quota progress) refetch. */
+export function useCreateStudyQuota(studyId: string) {
+  const invalidate = useInvalidateStudies()
+  return useMutation({ mutationFn: (input: QuotaInput) => services.createStudyQuota(studyId, input), onSuccess: invalidate })
+}
+
+/** C6, R-R9 — remove a quota. */
+export function useDeleteStudyQuota() {
+  const invalidate = useInvalidateStudies()
+  return useMutation({ mutationFn: (quotaId: string) => services.deleteStudyQuota(quotaId), onSuccess: invalidate })
 }

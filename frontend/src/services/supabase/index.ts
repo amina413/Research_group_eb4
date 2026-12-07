@@ -7,6 +7,7 @@ import type {
   RecruitmentSourceRow,
   RewardRow,
   StudyLandingInfo,
+  StudyQuotaRow,
   StudyRow,
   StudyStats,
   TaskResponseRow,
@@ -22,6 +23,7 @@ import type {
   OnboardingQuestionnaire,
   ParticipantTask,
   ProfileInput,
+  QuotaInput,
   RewardClaimView,
   RewardsInput,
   SignInInput,
@@ -124,6 +126,14 @@ export async function createRecruitmentSource(_studyId: string, _label: string):
 }
 
 /** C6. RPC.get_study_stats. Waits on backend. */
+export async function createStudyQuota(_studyId: string, _input: QuotaInput): Promise<StudyQuotaRow> {
+  throw new NotImplemented('createStudyQuota');
+}
+
+export async function deleteStudyQuota(_quotaId: string): Promise<void> {
+  throw new NotImplemented('deleteStudyQuota');
+}
+
 export async function getStudyStats(_studyId: string): Promise<StudyStats> {
   throw new NotImplemented('getStudyStats');
 }

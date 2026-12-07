@@ -49,20 +49,16 @@ Switching a feature to the real backend = implement its file in
 
 ## Contract gaps
 
-Things the designs or pages need that the contract doesn't cover yet — raise
-each as a contract change. Unless the notes say otherwise, they were left out of
-the pages. Most come from the
-study landing page (Figma 69-1190, 69-1452), which only gets data through
-`get_study_by_source_code`.
+Every gap listed here earlier was raised as a contract change and is now built (below).
+Smaller design extras still without contract support are listed in `docs/06-design.md`
+§1 (minimum participants, a separate closing date for new participants, "Owed" on
+researcher lists, a "Past studies" table for participants).
 
-| Gap | Priority | Notes |
-|---|---|---|
-| Researcher display name | — | "Run by [researcher name]". The RPC deliberately returns no researcher data. |
-| Maximum reward | — | "Earn up to [max reward]". No such field on `studies` or in the RPC. |
-| Recruitment closed date | — | "Recruitment closed on [date]". The RPC returns no date. |
-| Study quotas + quota progress | — | The eligibility questions (age band, gender, location) are ordinary onboarding questions. The researcher study dashboard design shows quota progress by those answers; there are no quota columns in `studies` and nothing returns quota progress. |
-| Researcher contact email | — | The "group full" result (69-1556) shows the researcher's email. `get_study_by_source_code` deliberately returns no researcher data, so C3 shows the message without it. |
 
-**Resolved:** data-use consent (`enrolments.consented_at`, `apply_to_study` `p_consent`, rule R-R8:
+- Data-use consent (`enrolments.consented_at`, `apply_to_study` `p_consent`, rule R-R8:
 a required checkbox on the onboarding form) and password reset (`/forgot-password`,
 `/reset-password`, feature A7) were added to the contract on 2026-12-07, and `?code=` on `/login` is now documented.
+- Public contact name and email (`studies.contact_name`, `contact_email`),
+"Earn up to £X" (`max_reward_pence`, `includes_device` from `get_study_by_source_code`), the
+recruitment closed date (`studies.recruitment_closed_at`) and quotas (`study_quotas`,
+`get_study_stats.quotas`, rule R-R9).

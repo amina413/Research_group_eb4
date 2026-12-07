@@ -79,4 +79,27 @@ describe('study landing page /join/:code (C1, C2)', () => {
       expect(screen.queryByText('Hydration Diary (draft)')).not.toBeInTheDocument()
     })
   })
+
+  describe('study details from the researcher (contract 2026-12-07)', () => {
+    it('shows who runs it, the maximum reward and a public contact, but no account data (R-X5)', async () => {
+      renderAt(ROUTES.join('LIBPOST1'), 'signed_out')
+      expect(await screen.findByText('Run by Dr Rae Researcher, School of Psychology')).toBeInTheDocument()
+      // £20 + 7 × £5 + £10, worked out by get_study_by_source_code
+      expect(screen.getByText('Earn up to £65')).toBeInTheDocument()
+      expect(screen.getByText('and keep the device if you finish')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'mood.study@example.ac.uk' })).toHaveAttribute('href', 'mailto:mood.study@example.ac.uk')
+      expect(screen.queryByText(/researcher@example\.com/)).not.toBeInTheDocument()
+    })
+
+    it('a full study says when recruitment closed and how to get in touch', async () => {
+      renderAt(ROUTES.join('GYMFULL1'), 'signed_out')
+      expect(await screen.findByText("It reached its target number of participants on 10 Nov 2026, so it isn't taking new sign-ups.")).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'steps.study@example.ac.uk' })).toBeInTheDocument()
+    })
+
+    it('a completed study shows its closing date', async () => {
+      renderAt(ROUTES.join('MORNING1'), 'signed_out')
+      expect(await screen.findByText('Recruitment for this study closed on 28 Aug 2026.')).toBeInTheDocument()
+    })
+  })
 })

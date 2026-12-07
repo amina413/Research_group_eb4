@@ -70,3 +70,16 @@ export class TaskError extends Error {
     this.code = code
   }
 }
+
+export type QuotaErrorCode = 'duplicate' | 'invalid_question'
+
+/** Expected study_quotas insert failures (unique answer per question; single_choice onboarding questions only). */
+export class QuotaError extends Error {
+  readonly code: QuotaErrorCode
+
+  constructor(code: QuotaErrorCode) {
+    super(code)
+    this.name = 'QuotaError'
+    this.code = code
+  }
+}

@@ -14,7 +14,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
+import { QuotaEditor } from '@/features/studies/Quotas'
 import { RecruitmentSources, SignUpsBySource } from '@/features/studies/RecruitmentSources'
+import { useOnboardingQuestions } from '@/features/enrolments/useEnrolments'
 import { StudyForm } from '@/features/studies/StudyForm'
 import { StudyLayout } from '@/features/studies/StudyLayout'
 import { usePublishStudy, useRecruitmentSources, useStudyStats, useUpdateStudy } from '@/features/studies/useStudies'
@@ -124,6 +126,7 @@ function PublishDialog({
 function Overview({ study, justPublished }: { study: StudyRow; justPublished: boolean }) {
   const stats = useStudyStats(study.id)
   const sources = useRecruitmentSources(study.id)
+  const onboarding = useOnboardingQuestions(study.id)
   const percent = Math.min(100, Math.round((study.approved_count / study.target_participants) * 100))
   const placesLeft = Math.max(0, study.target_participants - study.approved_count)
 
@@ -206,6 +209,21 @@ function Overview({ study, justPublished }: { study: StudyRow; justPublished: bo
         </section>
       </div>
 
+      <section aria-labelledby="quotas-title" className="flex flex-col gap-4">
+        <h2 id="quotas-title" className="text-section font-semibold">
+          Quotas
+        </h2>
+        <Card>
+          <CardContent>
+            {stats.data && onboarding.isSuccess ? (
+              <QuotaEditor studyId={study.id} quotas={stats.data.quotas} questions={onboarding.data?.questions ?? []} />
+            ) : (
+              <Loading label="Loading quotas…" />
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
       <section aria-labelledby="details-title" className="flex flex-col gap-4">
         <h2 id="details-title" className="text-section font-semibold">
           Study details
@@ -223,6 +241,14 @@ function Overview({ study, justPublished }: { study: StudyRow; justPublished: bo
               </dd>
               <dt className="font-semibold">Payment threshold</dt>
               <dd>{study.payment_threshold_percent}% complete</dd>
+              <dt className="font-semibold">Public contact</dt>
+              <dd>
+                {study.contact_name || study.contact_email ? (
+                  [study.contact_name, study.contact_email].filter(Boolean).join(' · ')
+                ) : (
+                  <span className="text-muted-foreground">Not set</span>
+                )}
+              </dd>
             </dl>
           </CardContent>
         </Card>

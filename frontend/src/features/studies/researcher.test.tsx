@@ -243,6 +243,7 @@ describe('Participants /researcher/studies/:studyId/participants (C5, C7)', () =
     await user.click(first)
     expect(await screen.findByRole('tab', { name: 'Pending (3)' })).toBeInTheDocument()
     expect(studiesTable.all().find((s) => s.id === MOOD)?.status).toBe('full')
+    expect(studiesTable.all().find((s) => s.id === MOOD)?.recruitment_closed_at).not.toBeNull()
     expect(await screen.findByText('Full')).toBeInTheDocument()
 
     const [next] = screen.getAllByRole('button', { name: /^Approve/ })
