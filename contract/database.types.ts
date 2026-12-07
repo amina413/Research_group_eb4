@@ -218,6 +218,10 @@ export interface StudyStats {
   by_source: { label: string; code: string; count: number }[];
   /** One row per study_quotas row, with approved enrolments whose onboarding answer matches (R-R9). */
   quotas: QuotaProgress[];
+  /** reward_claims with status `unlocked` (reached but not yet handed over). */
+  rewards_owed_count: number;
+  /** Sum of rewards.amount_pence over those claims (worked out by the backend, R-P5). */
+  rewards_owed_pence: number;
 }
 
 export interface QuotaProgress {
