@@ -188,9 +188,11 @@ export function setMockEnrolmentStatus(
 
   if (options.withProgress && study && status === 'approved') {
     const yesterday = addDays(today(), -1);
+    const recent = addDays(today(), -3);
     const rand = seededRandom(7);
+    // ~90% done, but the last 3 days complete so the demo isn't "falling behind".
     const history = occurrencesFor(study, mockTasks, reviewedAt)
-      .filter((o) => o.due_date <= yesterday && rand() < 0.9)
+      .filter((o) => o.due_date <= yesterday && (o.period_end >= recent || rand() < 0.9))
       .map((o) => makeResponse(o.task_id, enrolment.id, o.due_date, sampleAnswers(mockTaskQuestions.filter((q) => q.task_id === o.task_id), rand)));
     taskResponsesTable.save([...listTaskResponses(), ...history]);
   }
