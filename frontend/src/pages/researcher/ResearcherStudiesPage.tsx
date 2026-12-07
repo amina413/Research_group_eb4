@@ -14,8 +14,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useMyStudies } from '@/features/studies/useStudies'
-import { formatDate } from '@/lib/format'
+import { useMyStudies, useStudiesStats } from '@/features/studies/useStudies'
+import { formatDate, formatPence } from '@/lib/format'
 
 const FILTERS = {
   all: { label: 'All', statuses: null },
@@ -26,7 +26,21 @@ const FILTERS = {
 
 type Filter = keyof typeof FILTERS
 
+/** Rewards reached but not yet handed over (from get_study_stats), linking to the Rewards tab. */
+function OwedCell({ study, stats }: { study: StudyRow; stats: ReturnType<typeof useStudiesStats>[string] | undefined }) {
+  if (study.status === 'draft') return <span className="text-muted-foreground">—</span>
+  if (!stats?.data) return <span className="text-muted-foreground">{stats?.isError ? 'Not available' : '…'}</span>
+  const { rewards_owed_count: count, rewards_owed_pence: pence } = stats.data
+  if (count === 0) return <span>Nothing owed</span>
+  return (
+    <Link to={ROUTES.researcherStudyRewards(study.id)} className="text-primary underline-offset-4 hover:underline">
+      {formatPence(pence)} <span className="text-muted-foreground">({count} {count === 1 ? 'reward' : 'rewards'})</span>
+    </Link>
+  )
+}
+
 function StudiesTable({ studies }: { studies: StudyRow[] }) {
+  const stats = useStudiesStats(studies.filter((s) => s.status !== 'draft').map((s) => s.id))
   return (
     <Card className="py-0">
       <CardContent className="px-0">
@@ -37,6 +51,7 @@ function StudiesTable({ studies }: { studies: StudyRow[] }) {
               <TableHead>Status</TableHead>
               <TableHead>Recruited</TableHead>
               <TableHead>Runs</TableHead>
+              <TableHead>Owed</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -55,6 +70,9 @@ function StudiesTable({ studies }: { studies: StudyRow[] }) {
                 </TableCell>
                 <TableCell>
                   {s.start_date ? `${formatDate(s.start_date)} – ${formatDate(s.end_date)}` : 'Dates not set'}
+                </TableCell>
+                <TableCell>
+                  <OwedCell study={s} stats={stats[s.id]} />
                 </TableCell>
               </TableRow>
             ))}

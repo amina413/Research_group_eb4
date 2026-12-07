@@ -140,6 +140,20 @@ export function studyStats(studyId: string): StudyStats {
     rejected: count('rejected'),
     by_source: sources.map((s) => ({ label: s.label, code: s.code, count: enrolments.filter((e) => e.source_id === s.id).length })),
     quotas: quotaProgress(studyId, enrolments),
+    ...rewardsOwed(enrolments),
+  };
+}
+
+/** Unlocked (not yet issued) claims on this study's enrolments, and their total. */
+function rewardsOwed(enrolments: EnrolmentRow[]): Pick<StudyStats, 'rewards_owed_count' | 'rewards_owed_pence'> {
+  // Stand-in for evaluate_progress (R-M8): unlock claims for milestones already reached.
+  for (const e of enrolments) if (e.status === 'approved') participationSummary(e.id);
+  const ids = new Set(enrolments.map((e) => e.id));
+  const rewards = rewardsTable.all();
+  const owed = rewardClaimsTable.all().filter((c) => ids.has(c.enrolment_id) && c.status === 'unlocked');
+  return {
+    rewards_owed_count: owed.length,
+    rewards_owed_pence: owed.reduce((sum, c) => sum + (rewards.find((r) => r.id === c.reward_id)?.amount_pence ?? 0), 0),
   };
 }
 

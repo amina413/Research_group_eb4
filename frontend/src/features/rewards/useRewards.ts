@@ -41,6 +41,8 @@ export function useMarkRewardIssued() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: rewardsQueryKey }),
         queryClient.invalidateQueries({ queryKey: ['progress'] }),
+        // Study stats carry rewards owed (the "Owed" column).
+        queryClient.invalidateQueries({ queryKey: studiesQueryKey }),
       ]),
   })
 }
