@@ -1,12 +1,30 @@
 // Mock data MUST use exact contract field names and enum values.
 // task_questions.options follow shape A in docs/04-data-contract.md §3.
 import type { TaskQuestionRow, TaskRow } from '@contract/database.types';
+import { mockTable } from '@/mocks/store';
 
 const MOOD_STUDY = '11111111-1111-1111-1111-111111111111';
 const STEPS_STUDY = '44444444-4444-4444-4444-444444444444';
 
 const MOOD_ONBOARDING = 'b1111111-0000-0000-0000-000000000001';
 const STEPS_ONBOARDING = 'b4444444-0000-0000-0000-000000000001';
+
+export const MOOD_DAILY = 'b1111111-0000-0000-0000-000000000002';
+export const MOOD_WEEKLY = 'b1111111-0000-0000-0000-000000000003';
+export const MOOD_FINAL = 'b1111111-0000-0000-0000-000000000004';
+export const STEPS_DAILY = 'b4444444-0000-0000-0000-000000000002';
+export const STEPS_WEEKLY = 'b4444444-0000-0000-0000-000000000003';
+
+function progressTask(t: Pick<TaskRow, 'id' | 'study_id' | 'title' | 'description' | 'task_type' | 'frequency'> & Partial<TaskRow>): TaskRow {
+  return {
+    counts_towards_progress: true,
+    is_active: true,
+    opens_at: null,
+    closes_at: null,
+    created_at: '2026-11-01T10:00:00Z',
+    ...t,
+  };
+}
 
 /** Exactly one `onboarding` task per study (contract §2.4). */
 export const mockTasks: TaskRow[] = [
@@ -36,6 +54,19 @@ export const mockTasks: TaskRow[] = [
     closes_at: null,
     created_at: '2026-11-02T10:00:00Z',
   },
+  progressTask({ id: MOOD_DAILY, study_id: MOOD_STUDY, title: 'Daily check-in', description: 'How you slept and how you feel today. Takes about a minute.', task_type: 'daily_task', frequency: 'daily' }),
+  progressTask({ id: MOOD_WEEKLY, study_id: MOOD_STUDY, title: 'Weekly wellbeing survey', description: 'A short look back at your week.', task_type: 'survey', frequency: 'weekly' }),
+  progressTask({
+    id: MOOD_FINAL,
+    study_id: MOOD_STUDY,
+    title: 'End-of-study questionnaire',
+    description: 'Opens in the last week of the study.',
+    task_type: 'questionnaire',
+    frequency: 'once',
+    opens_at: '2027-01-18T00:00:00Z',
+  }),
+  progressTask({ id: STEPS_DAILY, study_id: STEPS_STUDY, title: 'Daily steps log', description: "Today's step count and how focused you felt.", task_type: 'daily_task', frequency: 'daily' }),
+  progressTask({ id: STEPS_WEEKLY, study_id: STEPS_STUDY, title: 'Weekly focus survey', description: null, task_type: 'survey', frequency: 'weekly' }),
 ];
 
 const AGE_BANDS = {
@@ -108,3 +139,32 @@ export const mockTaskQuestions: TaskQuestionRow[] = [
 
   { id: 'c4000000-0000-0000-0000-000000000001', task_id: STEPS_ONBOARDING, position: 1, prompt: 'Age band', question_type: 'single_choice', options: AGE_BANDS, is_required: true },
 ];
+
+const q = (task_id: string, n: number, rest: Omit<TaskQuestionRow, 'id' | 'task_id' | 'position'>): TaskQuestionRow => ({
+  id: `e${task_id.slice(1, 8)}-0000-0000-${task_id.slice(-4)}-${String(n).padStart(12, '0')}`,
+  task_id,
+  position: n,
+  ...rest,
+});
+
+const AGREE_SCALE = { min: 1, max: 5, min_label: 'Strongly disagree', max_label: 'Strongly agree' };
+
+mockTaskQuestions.push(
+  q(MOOD_DAILY, 1, { prompt: 'Which device are you wearing today?', question_type: 'single_choice', options: { choices: [{ value: 'watch', label: 'Smart watch' }, { value: 'band', label: 'Fitness band' }, { value: 'none', label: 'Not wearing one' }] }, is_required: true }),
+  q(MOOD_DAILY, 2, { prompt: 'Hours of sleep last night', question_type: 'number', options: { min: 0, max: 24, unit: 'hours' }, is_required: true }),
+  q(MOOD_DAILY, 3, { prompt: 'Average heart rate today', question_type: 'number', options: { min: 30, max: 220, unit: 'bpm' }, is_required: false }),
+  q(MOOD_DAILY, 4, { prompt: 'Steps today', question_type: 'number', options: { min: 0, max: 100000, unit: 'steps' }, is_required: true }),
+  q(MOOD_DAILY, 5, { prompt: 'How is your mood today?', question_type: 'scale', options: { min: 1, max: 5, min_label: 'Very low', max_label: 'Very good' }, is_required: true }),
+  q(MOOD_WEEKLY, 1, { prompt: 'I felt rested this week', question_type: 'scale', options: AGREE_SCALE, is_required: true }),
+  q(MOOD_WEEKLY, 2, { prompt: 'Did anything unusual affect your sleep?', question_type: 'yes_no', options: null, is_required: true }),
+  q(MOOD_WEEKLY, 3, { prompt: 'Tell us more', question_type: 'long_text', options: null, is_required: false }),
+  q(MOOD_FINAL, 1, { prompt: 'How easy was it to take part?', question_type: 'scale', options: { min: 1, max: 5, min_label: 'Very hard', max_label: 'Very easy' }, is_required: true }),
+  q(MOOD_FINAL, 2, { prompt: 'Any other feedback?', question_type: 'long_text', options: null, is_required: false }),
+  q(STEPS_DAILY, 1, { prompt: 'Steps today', question_type: 'number', options: { min: 0, max: 100000, unit: 'steps' }, is_required: true }),
+  q(STEPS_DAILY, 2, { prompt: 'How focused did you feel?', question_type: 'scale', options: { min: 1, max: 5, min_label: 'Not at all', max_label: 'Very' }, is_required: true }),
+  q(STEPS_WEEKLY, 1, { prompt: 'I concentrated well this week', question_type: 'scale', options: AGREE_SCALE, is_required: true }),
+);
+
+/** Editable tasks + questions (researcher B5/B6). */
+export const tasksTable = mockTable<TaskRow>('kv6014.mockTasks', () => structuredClone(mockTasks));
+export const taskQuestionsTable = mockTable<TaskQuestionRow>('kv6014.mockTaskQuestions', () => structuredClone(mockTaskQuestions));

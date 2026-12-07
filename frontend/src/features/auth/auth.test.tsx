@@ -112,7 +112,7 @@ describe('log in (A2)', () => {
     const router = renderAt(ROUTES.researcherNewStudy, 'signed_out')
     await fillLogin('researcher@example.com', MOCK_DEV_PASSWORD)
 
-    expect(await h1('Create a study')).toBeInTheDocument()
+    expect(await h1('Set up a study')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(ROUTES.researcherNewStudy)
   })
 

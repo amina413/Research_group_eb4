@@ -1,5 +1,9 @@
 // Mock data MUST use exact contract field names and enum values.
-import type { StudyLandingInfo, StudyRow } from '@contract/database.types';
+import type { StudyRow } from '@contract/database.types';
+import { mockTable } from '@/mocks/store';
+
+/** The researcher who owns every seeded study (= mockProfiles.researcher.id). */
+export const MOCK_RESEARCHER_ID = '99999999-9999-9999-9999-999999999999';
 
 export const mockStudies: StudyRow[] = [
   {
@@ -10,10 +14,10 @@ export const mockStudies: StudyRow[] = [
     eligibility_criteria: 'Aged 18+, owns a smartphone.',
     target_participants: 50,
     approved_count: 18,
-    payment_threshold_percent: 0,
+    payment_threshold_percent: 20,
     status: 'recruiting',
-    start_date: '2026-12-01',
-    end_date: '2027-02-28',
+    start_date: '2026-11-02',
+    end_date: '2027-01-24',
     created_at: '2026-11-15T10:00:00Z',
     updated_at: '2026-11-15T10:00:00Z',
   },
@@ -24,11 +28,11 @@ export const mockStudies: StudyRow[] = [
     title: 'Step Count & Focus Study',
     description: 'Does walking more during the day help you concentrate?',
     eligibility_criteria: 'Aged 18–30, wears a fitness tracker.',
-    target_participants: 40,
-    approved_count: 40,
-    payment_threshold_percent: 0,
+    target_participants: 8,
+    approved_count: 8,
+    payment_threshold_percent: 10,
     status: 'full',
-    start_date: '2026-11-20',
+    start_date: '2026-11-16',
     end_date: '2027-01-31',
     created_at: '2026-11-02T10:00:00Z',
     updated_at: '2026-11-17T16:30:00Z',
@@ -39,8 +43,8 @@ export const mockStudies: StudyRow[] = [
     title: 'Morning Routine Pilot',
     description: 'A short pilot on morning habits and energy levels.',
     eligibility_criteria: 'Aged 18+.',
-    target_participants: 20,
-    approved_count: 20,
+    target_participants: 6,
+    approved_count: 6,
     payment_threshold_percent: 0,
     status: 'completed',
     start_date: '2026-09-01',
@@ -65,38 +69,5 @@ export const mockStudies: StudyRow[] = [
   },
 ];
 
-/** get_study_by_source_code results by recruitment_sources.code. Any other code → null. */
-export const mockLandingByCode: Record<string, StudyLandingInfo> = {
-  LIBPOST1: {
-    study_id: '11111111-1111-1111-1111-111111111111',
-    title: 'Daily Mood & Sleep Study',
-    description: 'A 12-week study on how sleep affects day-to-day emotions.',
-    eligibility_criteria: 'Aged 18+, owns a smartphone.',
-    status: 'recruiting',
-    spots_left: 32,
-  },
-  GYMFULL1: {
-    study_id: '44444444-4444-4444-4444-444444444444',
-    title: 'Step Count & Focus Study',
-    description: 'Does walking more during the day help you concentrate?',
-    eligibility_criteria: 'Aged 18–30, wears a fitness tracker.',
-    status: 'full',
-    spots_left: 0,
-  },
-  MORNING1: {
-    study_id: '55555555-5555-5555-5555-555555555555',
-    title: 'Morning Routine Pilot',
-    description: 'A short pilot on morning habits and energy levels.',
-    eligibility_criteria: 'Aged 18+.',
-    status: 'completed',
-    spots_left: 0,
-  },
-  HYDRATE1: {
-    study_id: '66666666-6666-6666-6666-666666666666',
-    title: 'Hydration Diary (draft)',
-    description: null,
-    eligibility_criteria: null,
-    status: 'draft',
-    spots_left: 30,
-  },
-};
+/** Editable studies table (researcher B1/B2, admin E1). */
+export const studiesTable = mockTable<StudyRow>('kv6014.mockStudies', () => structuredClone(mockStudies));

@@ -31,3 +31,42 @@ export class ApplyError extends Error {
     this.code = code
   }
 }
+
+export type StudyErrorCode = 'missing_dates' | 'not_draft' | 'not_found'
+
+/** Expected study set-up failures (R-M3, R-M7). */
+export class StudyError extends Error {
+  readonly code: StudyErrorCode
+
+  constructor(code: StudyErrorCode) {
+    super(code)
+    this.name = 'StudyError'
+    this.code = code
+  }
+}
+
+export type ReviewErrorCode = 'study_not_recruiting' | 'already_reviewed'
+
+/** Expected approve_enrolment / reject_enrolment failures (R-R2, C7). */
+export class ReviewError extends Error {
+  readonly code: ReviewErrorCode
+
+  constructor(code: ReviewErrorCode) {
+    super(code)
+    this.name = 'ReviewError'
+    this.code = code
+  }
+}
+
+export type TaskErrorCode = 'already_submitted' | 'not_open'
+
+/** Expected task response failures (unique task_id + enrolment_id + due_date). */
+export class TaskError extends Error {
+  readonly code: TaskErrorCode
+
+  constructor(code: TaskErrorCode) {
+    super(code)
+    this.name = 'TaskError'
+    this.code = code
+  }
+}

@@ -1,11 +1,141 @@
-import { PlaceholderPage } from '@/components/shared/PlaceholderPage'
+/**
+ * My studies — /researcher (B1). Figma "Researcher home" 238-632 (populated),
+ * 239-787 (not populated) and "All studies list" tabs 252-563 / 255-800.
+ */
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { StudyRow, StudyStatus } from '@contract/database.types'
+import { ROUTES } from '@contract/routes'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { LoadError, Loading } from '@/components/shared/QueryState'
+import { StatTile } from '@/components/shared/StatTile'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useMyStudies } from '@/features/studies/useStudies'
+import { formatDate } from '@/lib/format'
+
+const FILTERS = {
+  all: { label: 'All', statuses: null },
+  live: { label: 'Active', statuses: ['recruiting', 'full', 'active'] },
+  draft: { label: 'Draft', statuses: ['draft'] },
+  closed: { label: 'Closed', statuses: ['completed', 'archived'] },
+} satisfies Record<string, { label: string; statuses: StudyStatus[] | null }>
+
+type Filter = keyof typeof FILTERS
+
+function StudiesTable({ studies }: { studies: StudyRow[] }) {
+  return (
+    <Card className="py-0">
+      <CardContent className="px-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Study</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Recruited</TableHead>
+              <TableHead>Runs</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {studies.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell className="font-semibold whitespace-normal">
+                  <Link to={ROUTES.researcherStudy(s.id)} className="text-primary underline-offset-4 hover:underline">
+                    {s.title}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <StatusBadge status={s.status} />
+                </TableCell>
+                <TableCell>
+                  {s.approved_count} / {s.target_participants}
+                </TableCell>
+                <TableCell>
+                  {s.start_date ? `${formatDate(s.start_date)} – ${formatDate(s.end_date)}` : 'Dates not set'}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}
 
 export default function ResearcherStudiesPage() {
+  const { data: studies, isPending, isError, refetch } = useMyStudies()
+  const [filter, setFilter] = useState<Filter>('all')
+
+  const header = (
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <h1 className="text-hero font-semibold">My studies</h1>
+      <Button asChild>
+        <Link to={ROUTES.researcherNewStudy}>Set up a study</Link>
+      </Button>
+    </header>
+  )
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <Loading label="Loading your studies…" />
+      </div>
+    )
+  }
+  if (isError) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <LoadError message="We couldn't load your studies." onRetry={() => void refetch()} />
+      </div>
+    )
+  }
+
+  const statuses = FILTERS[filter].statuses as StudyStatus[] | null
+  const shown = statuses ? studies.filter((s) => statuses.includes(s.status)) : studies
+  const live = studies.filter((s) => s.status === 'recruiting' || s.status === 'full' || s.status === 'active')
+
   return (
-    <PlaceholderPage
-      title="My studies"
-      description="Studies you've created."
-      features={['B1']}
-    />
+    <div className="flex flex-col gap-6">
+      {header}
+
+      {studies.length === 0 ? (
+        <EmptyState message="You haven't created any studies yet.">
+          <Button asChild>
+            <Link to={ROUTES.researcherNewStudy}>Set up your first study</Link>
+          </Button>
+        </EmptyState>
+      ) : (
+        <>
+          <section aria-label="Summary" className="grid gap-4 sm:grid-cols-3">
+            <StatTile label="Active studies" value={live.length} />
+            <StatTile label="Participants recruited" value={live.reduce((n, s) => n + s.approved_count, 0)} />
+            <StatTile label="Drafts" value={studies.filter((s) => s.status === 'draft').length} />
+          </section>
+
+          <section aria-labelledby="all-studies" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 id="all-studies" className="text-section font-semibold">
+                All studies
+              </h2>
+              <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)} className="max-w-full overflow-x-auto">
+                <TabsList aria-label="Filter studies">
+                  {Object.entries(FILTERS).map(([key, f]) => (
+                    <TabsTrigger key={key} value={key}>
+                      {f.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+            {shown.length === 0 ? <p className="text-muted-foreground">No studies in this list.</p> : <StudiesTable studies={shown} />}
+          </section>
+        </>
+      )}
+    </div>
   )
 }

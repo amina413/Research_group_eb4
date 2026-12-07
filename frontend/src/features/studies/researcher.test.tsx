@@ -1,0 +1,253 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { ROUTES } from '@contract/routes'
+import { enrolmentsTable } from '@/mocks/enrolments'
+import { recruitmentSourcesTable } from '@/mocks/recruitmentSources'
+import { notificationsTable } from '@/mocks/rewards'
+import { studiesTable } from '@/mocks/studies'
+import { renderAt } from '@/test/renderRoute'
+
+const MOOD = '11111111-1111-1111-1111-111111111111'
+const DRAFT = '66666666-6666-6666-6666-666666666666'
+const h1 = (name: string) => screen.findByRole('heading', { level: 1, name })
+
+describe('My studies /researcher (B1)', () => {
+  it('lists the researcher’s studies with status and recruitment', async () => {
+    renderAt(ROUTES.researcher, 'researcher')
+    expect(await h1('My studies')).toBeInTheDocument()
+
+    const table = await screen.findByRole('table')
+    const mood = within(table).getByRole('link', { name: 'Daily Mood & Sleep Study' })
+    expect(mood).toHaveAttribute('href', ROUTES.researcherStudy(MOOD))
+    const row = mood.closest('tr') as HTMLElement
+    expect(within(row).getByText('Recruiting')).toBeInTheDocument()
+    expect(within(row).getByText('18 / 50')).toBeInTheDocument()
+    expect(within(table).getAllByRole('row')).toHaveLength(5) // header + 4 studies
+  })
+
+  it('filters by the Draft tab', async () => {
+    renderAt(ROUTES.researcher, 'researcher')
+    const user = userEvent.setup()
+    await screen.findByRole('table')
+    await user.click(screen.getByRole('tab', { name: 'Draft' }))
+
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('link', { name: 'Hydration Diary (draft)' })).toBeInTheDocument()
+    expect(within(table).queryByRole('link', { name: 'Daily Mood & Sleep Study' })).not.toBeInTheDocument()
+  })
+
+  it('shows the empty state when the researcher has no studies', async () => {
+    studiesTable.save([])
+    renderAt(ROUTES.researcher, 'researcher')
+    expect(await screen.findByText("You haven't created any studies yet.")).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set up your first study' })).toHaveAttribute('href', ROUTES.researcherNewStudy)
+  })
+})
+
+describe('Set up a study /researcher/studies/new (B1)', () => {
+  it('shows errors for a missing title, a bad target and an end date before the start', async () => {
+    renderAt(ROUTES.researcherNewStudy, 'researcher')
+    const user = userEvent.setup()
+    await h1('Set up a study')
+
+    await user.type(screen.getByLabelText('Target number of participants'), '0')
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2027-03-01' } })
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2027-02-01' } })
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    expect(await screen.findByText('3 things to fix before submission')).toBeInTheDocument()
+    expect(screen.getByLabelText('Study title')).toHaveAccessibleDescription('Enter a study title')
+    expect(screen.getByLabelText('Target number of participants')).toHaveAccessibleDescription(
+      'Enter a whole number of participants, 1 or more',
+    )
+    expect(screen.getByLabelText('End date')).toHaveAccessibleDescription('The end date must be after the start date')
+  })
+
+  it('saves a draft with a default QR source and opens its overview', async () => {
+    const router = renderAt(ROUTES.researcherNewStudy, 'researcher')
+    const user = userEvent.setup()
+    await h1('Set up a study')
+
+    await user.type(screen.getByLabelText('Study title'), 'Screen Time Study')
+    await user.type(screen.getByLabelText('Target number of participants'), '25')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    expect(await h1('Screen Time Study')).toBeInTheDocument()
+    expect(screen.getByText('Draft')).toBeInTheDocument()
+    expect(screen.getByText('This study is a draft')).toBeInTheDocument()
+
+    const study = studiesTable.all().find((s) => s.title === 'Screen Time Study')
+    expect(study).toMatchObject({ status: 'draft', target_participants: 25, approved_count: 0, start_date: null })
+    expect(router.state.location.pathname).toBe(ROUTES.researcherStudy(study?.id ?? ''))
+
+    const [source] = recruitmentSourcesTable.all().filter((s) => s.study_id === study?.id)
+    expect(source).toMatchObject({ label: 'Default link', is_default: true })
+    expect(source.code).toMatch(/^[A-Z0-9]{8}$/)
+    expect(await screen.findByRole('img', { name: new RegExp(`QR code for Default link: .*/join/${source.code}$`) })).toBeInTheDocument()
+  })
+})
+
+describe('Study overview /researcher/studies/:studyId (B2, B3, C6)', () => {
+  it('shows recruitment numbers and sign-ups by source', async () => {
+    renderAt(ROUTES.researcherStudy(MOOD), 'researcher')
+    expect(await h1('Daily Mood & Sleep Study')).toBeInTheDocument()
+
+    expect(await screen.findByText('Applied')).toBeInTheDocument()
+    const tile = (label: string) => screen.getByText(label).parentElement as HTMLElement
+    expect(within(tile('Applied')).getByText('23')).toBeInTheDocument()
+    expect(within(tile('Waiting for review')).getByRole('link', { name: '4' })).toHaveAttribute(
+      'href',
+      ROUTES.researcherStudyParticipants(MOOD),
+    )
+    expect(within(tile('Approved / target')).getByText('18 / 50')).toBeInTheDocument()
+    expect(within(tile('Places left')).getByText('32')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Recruitment progress' })).toBeInTheDocument()
+
+    // One QR card per source (Library poster + Instagram)
+    expect(screen.getByRole('img', { name: /QR code for Library poster: .*\/join\/LIBPOST1$/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /QR code for Instagram: .*\/join\/INSTAMS1$/ })).toBeInTheDocument()
+  })
+
+  it('adds a recruitment source with its own code (R-R1)', async () => {
+    renderAt(ROUTES.researcherStudy(MOOD), 'researcher')
+    const user = userEvent.setup()
+    await h1('Daily Mood & Sleep Study')
+
+    await user.click(await screen.findByRole('button', { name: 'Add source' }))
+    expect(await screen.findByText('Enter a name for the source, e.g. "Library poster"')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Add a recruitment source'), 'Student union')
+    await user.click(screen.getByRole('button', { name: 'Add source' }))
+    expect(await screen.findByRole('img', { name: /QR code for Student union/ })).toBeInTheDocument()
+    const codes = recruitmentSourcesTable.all().map((s) => s.code)
+    expect(new Set(codes).size).toBe(codes.length)
+  })
+
+  it('will not publish without dates (R-M3)', async () => {
+    renderAt(ROUTES.researcherStudy(DRAFT), 'researcher')
+    const user = userEvent.setup()
+    await h1('Hydration Diary (draft)')
+
+    await user.click(screen.getByRole('button', { name: 'Publish study' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Publish your study?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }))
+
+    expect(await within(dialog).findByText('Add a start date and an end date before publishing.')).toBeInTheDocument()
+    expect(studiesTable.all().find((s) => s.id === DRAFT)?.status).toBe('draft')
+  })
+
+  it('publishes a draft with dates (B2), and its QR link then opens a recruiting study page', async () => {
+    studiesTable.save(studiesTable.all().map((s) => (s.id === DRAFT ? { ...s, start_date: '2027-01-01', end_date: '2027-03-01' } : s)))
+    renderAt(ROUTES.researcherStudy(DRAFT), 'researcher')
+    const user = userEvent.setup()
+    await h1('Hydration Diary (draft)')
+
+    await user.click(screen.getByRole('button', { name: 'Publish study' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish' }))
+
+    expect(await screen.findByText('Your study is live')).toBeInTheDocument()
+    expect(screen.getByText('Recruiting')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Publish study' })).not.toBeInTheDocument()
+    expect(studiesTable.all().find((s) => s.id === DRAFT)?.status).toBe('recruiting')
+  })
+
+  it('edits the study details (B1)', async () => {
+    renderAt(ROUTES.researcherStudy(DRAFT), 'researcher')
+    const user = userEvent.setup()
+    await h1('Hydration Diary (draft)')
+
+    await user.click(screen.getByRole('button', { name: 'Edit details' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit study details' })
+    const title = within(dialog).getByLabelText('Study title')
+    await user.clear(title)
+    await user.type(title, 'Hydration Diary')
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+    expect(await h1('Hydration Diary')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each([['an unknown study', 'nope'], ['another researcher’s study', 'other']])('shows "Study not found" for %s', async (_, id) => {
+    if (id === 'other') {
+      studiesTable.save(studiesTable.all().map((s) => (s.id === MOOD ? { ...s, researcher_id: 'someone-else' } : s)))
+    }
+    renderAt(ROUTES.researcherStudy(id === 'other' ? MOOD : id), 'researcher')
+    expect(await h1('Study not found')).toBeInTheDocument()
+  })
+})
+
+describe('Participants /researcher/studies/:studyId/participants (C5, C7)', () => {
+  const pendingIds = () => enrolmentsTable.all().filter((e) => e.study_id === MOOD && e.status === 'pending')
+
+  it('lists pending applicants by enrolment id, never by name (R-X8), and shows their answers', async () => {
+    renderAt(ROUTES.researcherStudyParticipants(MOOD), 'researcher')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('tab', { name: 'Pending (4)' })).toHaveAttribute('aria-selected', 'true')
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('button', { name: /^Approve/ })).toHaveLength(4)
+    expect(within(table).queryByText(/@example\.com/)).not.toBeInTheDocument()
+
+    const [first] = within(table).getAllByRole('button', { name: /^View answers/ })
+    await user.click(first)
+    expect(first).toHaveAttribute('aria-expanded', 'true')
+    expect(within(table).getByText('Age band')).toBeInTheDocument()
+  })
+
+  it('approving updates the enrolment, the count and notifies the participant', async () => {
+    renderAt(ROUTES.researcherStudyParticipants(MOOD), 'researcher')
+    const user = userEvent.setup()
+    const target = pendingIds()[0]
+
+    await screen.findByRole('tab', { name: 'Pending (4)' })
+    const label = `#${target.id.replace(/-/g, '').slice(-6)}`
+    await user.click(screen.getByRole('button', { name: `Approve ${label}` }))
+
+    expect(await screen.findByRole('tab', { name: 'Pending (3)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Approved (19)' })).toBeInTheDocument()
+    expect(enrolmentsTable.all().find((e) => e.id === target.id)).toMatchObject({ status: 'approved', reviewed_by: '99999999-9999-9999-9999-999999999999' })
+    expect(studiesTable.all().find((s) => s.id === MOOD)?.approved_count).toBe(19)
+    expect(notificationsTable.all()).toContainEqual(expect.objectContaining({ user_id: target.participant_id, type: 'enrolment_approved' }))
+  })
+
+  it('rejecting needs a reason of at least 10 characters', async () => {
+    renderAt(ROUTES.researcherStudyParticipants(MOOD), 'researcher')
+    const user = userEvent.setup()
+    const target = pendingIds()[0]
+    const label = `#${target.id.replace(/-/g, '').slice(-6)}`
+
+    await screen.findByRole('tab', { name: 'Pending (4)' })
+    await user.click(screen.getByRole('button', { name: `Reject ${label}` }))
+    const dialog = await screen.findByRole('dialog', { name: `Reject applicant ${label}?` })
+    await user.type(within(dialog).getByLabelText('Reason'), 'Too short')
+    await user.click(within(dialog).getByRole('button', { name: 'Reject' }))
+    expect(within(dialog).getByLabelText('Reason')).toHaveAccessibleDescription(
+      'Give a reason of at least 10 characters. The applicant will see it.',
+    )
+
+    await user.type(within(dialog).getByLabelText('Reason'), ' for this study')
+    await user.click(within(dialog).getByRole('button', { name: 'Reject' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(enrolmentsTable.all().find((e) => e.id === target.id)).toMatchObject({ status: 'rejected', rejection_reason: 'Too short for this study' })
+    expect(notificationsTable.all()).toContainEqual(expect.objectContaining({ user_id: target.participant_id, type: 'enrolment_rejected' }))
+  })
+
+  it('approving the last place closes recruitment (C7, R-R2) and later approvals are refused', async () => {
+    studiesTable.save(studiesTable.all().map((s) => (s.id === MOOD ? { ...s, target_participants: 19 } : s)))
+    renderAt(ROUTES.researcherStudyParticipants(MOOD), 'researcher')
+    const user = userEvent.setup()
+
+    await screen.findByRole('tab', { name: 'Pending (4)' })
+    const [first] = screen.getAllByRole('button', { name: /^Approve/ })
+    await user.click(first)
+    expect(await screen.findByRole('tab', { name: 'Pending (3)' })).toBeInTheDocument()
+    expect(studiesTable.all().find((s) => s.id === MOOD)?.status).toBe('full')
+    expect(await screen.findByText('Full')).toBeInTheDocument()
+
+    const [next] = screen.getAllByRole('button', { name: /^Approve/ })
+    await user.click(next)
+    expect(await screen.findByText(/This study isn't recruiting/)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Pending (3)' })).toBeInTheDocument()
+  })
+})
