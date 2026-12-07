@@ -105,6 +105,8 @@ export interface EnrolmentRow {
   source_id: string | null;
   status: EnrolmentStatus;
   applied_at: string;
+  /** When the participant agreed to the data-use statement (R-R8). Set by apply_to_study. */
+  consented_at: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
   rejection_reason: string | null;

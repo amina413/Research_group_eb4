@@ -17,6 +17,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this time).
 | A4 | Edit profile | all | S | | `profiles`, `/settings` |
 | A5 | Delete my account and data | all | M | | `delete-account` |
 | A6 | Admin changes a user's role | admin | S | | `profiles.role`, `/admin/users` |
+| A7 | Reset a forgotten password by email | all | S | | Supabase Auth, `/forgot-password`, `/reset-password` |
 
 ## Epic B — Study set-up (researcher)
 
@@ -36,7 +37,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this time).
 |---|---|---|---|---|---|
 | C1 | Study landing page from QR/link | public | M | | `get_study_by_source_code` |
 | C2 | Show "study full" when target reached | public | M | | `studies.status = full` |
-| C3 | Onboarding questionnaire on sign-up | participant | M | | `apply_to_study` |
+| C3 | Onboarding questionnaire on sign-up | participant | M | | `apply_to_study`, consent (R-R8) |
 | C4 | "Waiting for approval" screen | participant | M | | `/participant/pending` |
 | C5 | Approve / reject applicants (with reason) | researcher, admin | M | | `approve_enrolment`, `reject_enrolment` |
 | C6 | Recruitment dashboard: applied / approved / target, sign-ups by source | researcher | M | | `get_study_stats` |
