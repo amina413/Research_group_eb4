@@ -2,12 +2,12 @@ import { screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@contract/routes'
-import { listEnrolments, setMockEnrolmentStatus, taskResponsesTable } from '@/mocks/enrolments'
+import { addTaskResponse, listEnrolments, setMockEnrolmentStatus, taskResponsesTable } from '@/mocks/enrolments'
 import { mockProfiles } from '@/mocks/profiles'
 import { participationSummary } from '@/mocks/progress'
 import { rewardClaimsTable } from '@/mocks/rewards'
-import { MOOD_DAILY, MOOD_FINAL, STEPS_DAILY } from '@/mocks/tasks'
-import { formatPence } from '@/lib/format'
+import { MOOD_DAILY, MOOD_FINAL, STEPS_DAILY, tasksTable } from '@/mocks/tasks'
+import { formatDate, formatPence } from '@/lib/format'
 import { renderAt } from '@/test/renderRoute'
 
 const MOOD = '11111111-1111-1111-1111-111111111111'
@@ -95,13 +95,37 @@ describe('dashboard /participant in a study (D1, D3, D4, D6, D9)', () => {
     expect(screen.queryByText(/^You unlocked (a reward|\d+ rewards)!$/)).not.toBeInTheDocument()
   })
 
+  it('greets the participant and lists their latest check-ins, newest first, without onboarding answers', async () => {
+    setMockEnrolmentStatus(PARTICIPANT, MOOD, 'approved', { withProgress: true })
+    renderAt(ROUTES.participant, 'participant')
+    expect(await screen.findByText(`Welcome back, ${mockProfiles.participant.full_name}`)).toBeInTheDocument()
+    const section = (await screen.findByRole('heading', { name: 'Recent check-ins' })).closest('section') as HTMLElement
+    const mine = taskResponsesTable
+      .all()
+      .filter((r) => r.enrolment_id === myEnrolment()?.id && tasksTable.all().some((t) => t.id === r.task_id && t.task_type !== 'onboarding'))
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
+      .slice(0, 5)
+    const items = await within(section).findAllByRole('listitem')
+    expect(items).toHaveLength(mine.length)
+    expect(items[0]).toHaveTextContent(formatDate(mine[0].due_date))
+    expect(within(section).queryByText(/onboarding/i)).not.toBeInTheDocument()
+    // Has check-ins, so no first-day welcome
+    expect(screen.queryByText(/^Welcome to the /)).not.toBeInTheDocument()
+  })
+
   it('a participant approved today starts at 0% below the payment threshold', async () => {
     setMockEnrolmentStatus(PARTICIPANT, MOOD, 'approved')
+    // Their onboarding answers are a task_response too, but not a check-in
+    const onboarding = tasksTable.all().find((t) => t.study_id === MOOD && t.task_type === 'onboarding')
+    addTaskResponse({ task_id: onboarding?.id ?? '', enrolment_id: myEnrolment()?.id ?? '', due_date: TODAY, answers: {} })
     renderAt(ROUTES.participant, 'participant')
     expect(await screen.findByRole('progressbar', { name: '0% Complete' })).toBeInTheDocument()
     expect(screen.getByText('£0')).toBeInTheDocument()
     expect(screen.getByText('Rewards start at 20% complete.')).toBeInTheDocument()
     expect(screen.queryByText(/^You unlocked (a reward|\d+ rewards)!$/)).not.toBeInTheDocument()
+    // Figma "Eligibility results: approved": a welcome until the first check-in
+    expect(screen.getByText('Welcome to the Daily Mood & Sleep Study')).toBeInTheDocument()
+    expect(await screen.findByText('No check-ins yet. Your first one will show here.')).toBeInTheDocument()
   })
 
   it('lists today’s tasks with a Start link', async () => {

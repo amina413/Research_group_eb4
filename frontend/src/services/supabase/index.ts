@@ -33,6 +33,7 @@ import type {
   SubmitTaskResponseInput,
   TaskInput,
   TaskWithQuestions,
+  RecentCheckIn,
   TodayTask,
 } from '@/services/types';
 
@@ -181,6 +182,11 @@ export async function saveTask(_studyId: string, _taskId: string | null, _input:
 /** D1. Needs a backend view/RPC for today's due tasks (see backend notes). Waits on backend. */
 export async function listTodayTasks(_enrolmentId: string): Promise<TodayTask[]> {
   throw new NotImplemented('listTodayTasks');
+}
+
+/** D1. TABLES.task_responses (own, RLS) + TABLES.tasks for titles, newest first. Waits on backend. */
+export async function listRecentCheckIns(_enrolmentId: string, _limit: number): Promise<RecentCheckIn[]> {
+  throw new NotImplemented('listRecentCheckIns');
 }
 
 /** D2. TABLES.tasks + TABLES.task_questions + today's period. Waits on backend. */

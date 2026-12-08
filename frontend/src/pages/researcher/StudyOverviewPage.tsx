@@ -340,7 +340,7 @@ function Dashboard({ study }: { study: StudyRow }) {
           </Link>
         </div>
         <Card>
-          <CardContent>{stats.data ? <QuotaList quotas={stats.data.quotas} /> : <Loading label="Loading quotas…" />}</CardContent>
+          <CardContent>{stats.data ? <QuotaList quotas={stats.data.quotas} maxParticipants={study.target_participants} /> : <Loading label="Loading quotas…" />}</CardContent>
         </Card>
       </section>
 

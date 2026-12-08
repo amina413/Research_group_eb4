@@ -16,6 +16,11 @@ const DRAFT = '66666666-6666-6666-6666-666666666666'
 const h1 = (name: string) => screen.findByRole('heading', { level: 1, name })
 
 describe('My studies /researcher (B1)', () => {
+  it('greets the researcher by name', async () => {
+    renderAt(ROUTES.researcher, 'researcher')
+    expect(await screen.findByText('Welcome back, Rae Researcher')).toBeInTheDocument()
+  })
+
   it('lists the researcher’s studies with status and recruitment', async () => {
     renderAt(ROUTES.researcher, 'researcher')
     expect(await h1('My studies')).toBeInTheDocument()

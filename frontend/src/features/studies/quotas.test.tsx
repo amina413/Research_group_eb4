@@ -45,6 +45,8 @@ describe('quotas (C6, R-R9)', () => {
     expect(await within(section).findByRole('heading', { name: 'Age band' })).toBeInTheDocument()
     const row = within(section).getByText('18–24').closest('li') as HTMLElement
     expect(row).toHaveTextContent(`${quotas[0].approved_count} / 15`)
+    // 15 of the study's 50 places (Figma "% of max")
+    expect(within(row).getByText('30% of max')).toBeInTheDocument()
     expect(within(section).queryByRole('button', { name: /^Remove quota/ })).not.toBeInTheDocument()
     expect(within(section).getByRole('link', { name: 'Change quotas' })).toHaveAttribute('href', ROUTES.researcherStudyTasks(MOOD))
   })
@@ -61,10 +63,12 @@ describe('quotas (C6, R-R9)', () => {
     await choose(user, 'Answer', 'Woman')
     await user.type(within(section).getByLabelText('Target'), '0')
     await user.click(within(section).getByRole('button', { name: 'Add quota' }))
-    expect(within(section).getByLabelText('Target')).toHaveAccessibleDescription('Enter a whole number, 1 or more')
+    expect(within(section).getByLabelText('Target')).toHaveAccessibleDescription('Enter a whole number, 1 or more of 50 max')
 
     await user.clear(within(section).getByLabelText('Target'))
+    expect(within(section).getByLabelText('Target')).toHaveAccessibleDescription('Enter a whole number, 1 or more of 50 max')
     await user.type(within(section).getByLabelText('Target'), '25')
+    expect(within(section).getByLabelText('Target')).toHaveAccessibleDescription('Enter a whole number, 1 or more 50% of max')
     await user.click(within(section).getByRole('button', { name: 'Add quota' }))
 
     expect(await within(section).findByRole('heading', { name: 'Gender' })).toBeInTheDocument()

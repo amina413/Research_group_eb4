@@ -47,6 +47,7 @@ import type {
   SubmitTaskResponseInput,
   TaskInput,
   TaskWithQuestions,
+  RecentCheckIn,
   TodayTask,
 } from '@/services/types';
 
@@ -510,6 +511,20 @@ export async function listTodayTasks(enrolmentId: string): Promise<TodayTask[]> 
       const task = tasks.find((x) => x.id === o.task_id);
       return task ? [{ task, due_date: o.due_date, is_done: isDone(schedule, o) }] : [];
     });
+}
+
+/** D1 — the signed-in participant's latest responses on one enrolment, newest first. */
+export async function listRecentCheckIns(enrolmentId: string, limit: number): Promise<RecentCheckIn[]> {
+  await delay(200);
+  const enrolment = enrolmentsTable.all().find((e) => e.id === enrolmentId && e.participant_id === getMockUserId());
+  if (!enrolment) return [];
+  const tasks = tasksTable.all().filter((t) => t.task_type !== 'onboarding');
+  return taskResponsesTable
+    .all()
+    .filter((r) => r.enrolment_id === enrolment.id && tasks.some((t) => t.id === r.task_id))
+    .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
+    .slice(0, limit)
+    .map((response) => ({ response, task_title: tasks.find((t) => t.id === response.task_id)?.title ?? 'Task' }));
 }
 
 /** D2 — a task for the signed-in participant, with today's period if open. */

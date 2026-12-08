@@ -121,7 +121,7 @@ function Tasks({ study }: { study: StudyRow }) {
         <Card>
           <CardContent>
             {stats.data ? (
-              <QuotaEditor studyId={study.id} quotas={stats.data.quotas} questions={onboarding.flatMap((e) => e.questions)} />
+              <QuotaEditor studyId={study.id} quotas={stats.data.quotas} questions={onboarding.flatMap((e) => e.questions)} maxParticipants={study.target_participants} />
             ) : stats.isError ? (
               <LoadError message="We couldn't load the quotas." onRetry={() => void stats.refetch()} />
             ) : (
