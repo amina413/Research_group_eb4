@@ -56,6 +56,7 @@ function seedEnrolments(): EnrolmentRow[] {
         reviewed_at: g.reviewed_at,
         reviewed_by: g.reviewed_at ? MOCK_RESEARCHER_ID : null,
         rejection_reason: g.status === 'rejected' ? 'Does not meet the eligibility criteria for this study.' : null,
+        withdrawn_at: null,
       };
     }),
   );
@@ -130,6 +131,7 @@ export function createPendingEnrolment(input: {
     reviewed_at: null,
     reviewed_by: null,
     rejection_reason: null,
+    withdrawn_at: null,
   };
   const response: TaskResponseRow = {
     id: crypto.randomUUID(),
@@ -186,6 +188,7 @@ export function setMockEnrolmentStatus(
     reviewed_at: reviewed ? reviewedAt : null,
     reviewed_by: reviewed ? MOCK_RESEARCHER_ID : null,
     rejection_reason: status === 'rejected' ? 'Mock rejection (dev switcher)' : null,
+    withdrawn_at: status === 'withdrawn' ? now : null,
   };
   enrolmentsTable.save([...others, enrolment]);
 

@@ -40,6 +40,15 @@ export function useApplyToStudy() {
   })
 }
 
+/** D10 — withdraw_enrolment. The participant's enrolments, progress, studies and notifications all change. */
+export function useWithdrawEnrolment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (enrolmentId: string) => services.withdrawEnrolment(enrolmentId),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
 /** R-R5: no approved enrolment yet, but at least one waiting for review. */
 export function isAwaitingApproval(enrolments: EnrolmentRow[]): boolean {
   return !enrolments.some((e) => e.status === 'approved') && enrolments.some((e) => e.status === 'pending')

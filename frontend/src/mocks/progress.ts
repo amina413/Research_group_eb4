@@ -97,7 +97,8 @@ export function participationSummary(enrolmentId: string): ParticipationSummary 
   const completed = schedule.occurrences.filter((o) => isDone(schedule, o)).length;
   const completion = total === 0 ? 0 : Math.floor((completed / total) * 100); // R-M1
 
-  unlockReachedMilestones(enrolment, study, completion);
+  // R-R10: nothing new unlocks after withdrawing; what was unlocked stays.
+  if (enrolment.status === 'approved') unlockReachedMilestones(enrolment, study, completion);
 
   const rewards = rewardsTable
     .all()
@@ -138,6 +139,7 @@ export function studyStats(studyId: string): StudyStats {
     pending: count('pending'),
     approved: count('approved', 'completed'),
     rejected: count('rejected'),
+    withdrawn: count('withdrawn'),
     by_source: sources.map((s) => ({ label: s.label, code: s.code, count: enrolments.filter((e) => e.source_id === s.id).length })),
     quotas: quotaProgress(studyId, enrolments),
     ...rewardsOwed(enrolments),

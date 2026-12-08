@@ -19,7 +19,7 @@ import type {
   UserRole,
 } from '@contract/database.types';
 import { ROUTES } from '@contract/routes';
-import { ApplyError, AuthError, QuotaError, ReviewError, StudyError, TaskError } from '@/lib/errors';
+import { ApplyError, AuthError, QuotaError, ReviewError, StudyError, TaskError, WithdrawError } from '@/lib/errors';
 import { createAccount, deleteAccount, editProfile, findAccountByEmail, findProfileById, listProfiles as allProfiles, recoveringProfileId, setAccountPassword, startPasswordRecovery } from '@/mocks/accounts';
 import { today } from '@/mocks/dates';
 import { addTaskResponse, createPendingEnrolment, enrolmentsFor, enrolmentsTable, taskResponsesTable } from '@/mocks/enrolments';
@@ -437,6 +437,34 @@ export async function rejectEnrolment(enrolmentId: string, reason: string): Prom
   return rejected;
 }
 
+/**
+ * D10 — withdraw_enrolment (R-R10): the participant leaves a study. A place
+ * they held goes back to the study, and a full study starts recruiting again.
+ */
+export async function withdrawEnrolment(enrolmentId: string): Promise<EnrolmentRow> {
+  await delay();
+  const enrolment = enrolmentsTable.all().find((e) => e.id === enrolmentId && e.participant_id === getMockUserId());
+  if (!enrolment) throw new Error('Not your enrolment');
+  if (enrolment.status !== 'pending' && enrolment.status !== 'approved') throw new WithdrawError('not_active');
+
+  const now = new Date().toISOString();
+  const withdrawn: EnrolmentRow = { ...enrolment, status: 'withdrawn', withdrawn_at: now };
+  enrolmentsTable.upsert(withdrawn);
+  const study = findStudy(enrolment.study_id);
+  if (enrolment.status === 'approved') {
+    const reopen = study.status === 'full';
+    studiesTable.upsert({
+      ...study,
+      approved_count: Math.max(0, study.approved_count - 1),
+      status: reopen ? 'recruiting' : study.status,
+      recruitment_closed_at: reopen ? null : study.recruitment_closed_at,
+      updated_at: now,
+    });
+  }
+  notify(study.researcher_id, 'general', `A participant left ${study.title}`, null, ROUTES.researcherStudyParticipants(study.id));
+  return withdrawn;
+}
+
 /** C8 — every task and response for a study, for CSV export. */
 export async function getStudyResponses(studyId: string): Promise<StudyResponses> {
   await delay();
@@ -549,6 +577,7 @@ export async function submitTaskResponse(input: SubmitTaskResponseInput): Promis
   await delay();
   const enrolment = enrolmentsTable.all().find((e) => e.id === input.enrolment_id && e.participant_id === getMockUserId());
   if (!enrolment) throw new Error('Not your enrolment');
+  if (enrolment.status !== 'approved') throw new TaskError('not_open'); // R-R10: no tasks after withdrawing
   const schedule = scheduleFor(enrolment);
   const t = today();
   const open = schedule.occurrences.find((o) => o.task_id === input.task_id && o.due_date === input.due_date && o.due_date <= t && t <= o.period_end);

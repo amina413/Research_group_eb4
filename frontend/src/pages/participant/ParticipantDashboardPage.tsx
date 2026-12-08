@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { WithdrawFromStudy } from '@/features/enrolments/WithdrawFromStudy'
 import { NotificationList } from '@/features/notifications/NotificationList'
 import { JoinByCode } from '@/features/progress/JoinByCode'
 import { useMilestoneCelebration } from '@/features/progress/useMilestoneCelebration'
@@ -29,7 +30,16 @@ function NotInAStudy({ latest }: { latest: EnrolmentRow | undefined }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {rejected ? (
+      {latest?.status === 'withdrawn' ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3">
+            <StatusBadge status="withdrawn">Withdrawn</StatusBadge>
+            <h2 className="text-subsection font-semibold">{study ? `You've left ${study.title}` : "You've left your study"}</h2>
+            {latest.withdrawn_at && <p className="text-muted-foreground">You withdrew on {formatDate(latest.withdrawn_at)}.</p>}
+            <p className="text-muted-foreground">Any rewards you earned before leaving will still be given to you. You're welcome to join another study.</p>
+          </CardContent>
+        </Card>
+      ) : rejected ? (
         <Card>
           <CardContent className="flex flex-col items-start gap-3">
             <StatusBadge status="rejected">Not successful</StatusBadge>
@@ -215,6 +225,14 @@ function StudyDashboard({ enrolment }: { enrolment: EnrolmentRow }) {
 
       <TodaysTasks enrolmentId={enrolment.id} />
       <RecentCheckIns enrolmentId={enrolment.id} />
+
+      <section aria-labelledby="leave-title" className="flex flex-col items-start gap-3 border-t border-border pt-6">
+        <h2 id="leave-title" className="text-subsection font-semibold">
+          Leaving the study
+        </h2>
+        <p className="text-muted-foreground">You can withdraw at any time. Taking part is your choice.</p>
+        <WithdrawFromStudy enrolmentId={enrolment.id} stage="approved" studyTitle={study?.title} earnedPence={summary?.earned_pence} />
+      </section>
     </div>
   )
 }

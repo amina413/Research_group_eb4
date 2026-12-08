@@ -164,6 +164,11 @@ export async function rejectEnrolment(_enrolmentId: string, _reason: string): Pr
   throw new NotImplemented('rejectEnrolment');
 }
 
+/** D10. RPC.withdraw_enrolment. Waits on backend. */
+export async function withdrawEnrolment(_enrolmentId: string): Promise<EnrolmentRow> {
+  throw new NotImplemented('withdrawEnrolment');
+}
+
 /** C8. TABLES.tasks, TABLES.task_questions, TABLES.task_responses. Waits on backend. */
 export async function getStudyResponses(_studyId: string): Promise<StudyResponses> {
   throw new NotImplemented('getStudyResponses');

@@ -2,7 +2,8 @@
  * My rewards — /participant/rewards (D4, D5). One row per milestone; status
  * comes from get_participation_summary (unlocked / issued) and anything not in
  * it is still locked. Amounts are the payment for each step (R-M4); the total
- * is earned_pence as returned (R-P5).
+ * is earned_pence as returned (R-P5). After withdrawing (R-R10) the page still
+ * shows the rewards earned before leaving.
  */
 import { Link } from 'react-router-dom'
 import type { EnrolmentRow, RewardRow } from '@contract/database.types'
@@ -11,10 +12,11 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadError, Loading } from '@/components/shared/QueryState'
 import { StatTile } from '@/components/shared/StatTile'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useCurrentEnrolment, useParticipationSummary } from '@/features/progress/useParticipation'
+import { latestEnrolment, useCurrentEnrolment, useParticipationSummary } from '@/features/progress/useParticipation'
 import { useStudyRewards } from '@/features/rewards/useRewards'
 import { formatPence } from '@/lib/format'
 
@@ -32,9 +34,15 @@ function Rewards({ enrolment }: { enrolment: EnrolmentRow }) {
   const s = summary.data
   const milestones = rewards.data.filter((r) => r.completion_percent >= s.payment_threshold_percent)
   const status = (r: RewardRow) => s.unlocked_milestones.find((m) => m.reward_id === r.id)?.status ?? 'locked'
+  const withdrawn = enrolment.status === 'withdrawn'
 
   return (
     <div className="flex flex-col gap-6">
+      {withdrawn && (
+        <Alert>
+          <AlertDescription>You've left this study. Rewards you unlocked before leaving will still be handed over.</AlertDescription>
+        </Alert>
+      )}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Earned so far" value={formatPence(s.earned_pence)} />
         <StatTile label="Complete" value={`${s.completion_percent}%`} />
@@ -57,7 +65,7 @@ function Rewards({ enrolment }: { enrolment: EnrolmentRow }) {
               </TableHeader>
               <TableBody>
                 {milestones.map((r) => {
-                  const isNext = s.next_milestone?.reward_id === r.id
+                  const isNext = !withdrawn && s.next_milestone?.reward_id === r.id
                   return (
                     <TableRow key={r.id} aria-current={isNext ? 'step' : undefined} className={isNext ? 'bg-muted' : undefined}>
                       <TableCell className="font-semibold">{r.completion_percent}%</TableCell>
@@ -86,7 +94,9 @@ function Rewards({ enrolment }: { enrolment: EnrolmentRow }) {
 }
 
 export default function ParticipantRewardsPage() {
-  const { enrolment, isPending, isError, refetch } = useCurrentEnrolment()
+  const { data: enrolments, enrolment: current, isPending, isError, refetch } = useCurrentEnrolment()
+  const latest = enrolments ? latestEnrolment(enrolments) : undefined
+  const enrolment = current ?? (latest?.status === 'withdrawn' ? latest : undefined)
 
   return (
     <section aria-labelledby="rewards-title" className="flex flex-col gap-6">
