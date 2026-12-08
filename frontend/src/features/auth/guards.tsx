@@ -6,7 +6,7 @@ import { isAwaitingApproval, useMyEnrolments } from '@/features/enrolments/useEn
 import { landingView } from '@/features/studies/landingView'
 import { useStudyLanding } from '@/features/studies/useStudyLanding'
 import { clearPendingSourceCode, getPendingSourceCode } from './pendingSourceCode'
-import { homeForRole, isSafeInternalPath, type LoginRedirectState } from './roleHome'
+import { canRoleOpen, homeForRole, isSafeInternalPath, type LoginRedirectState } from './roleHome'
 import { useCurrentProfile } from './useCurrentProfile'
 import { WrongRole } from './WrongRole'
 
@@ -93,7 +93,8 @@ export function RedirectIfSignedIn() {
   if (isError) return <AuthError />
   if (profile) {
     const from = (location.state as LoginRedirectState | null)?.from
-    const target = isSafeInternalPath(from) ? from : homeForRole(profile.role)
+    // Only go back to a page this role can open, e.g. not /participant after logging in as a researcher.
+    const target = isSafeInternalPath(from) && canRoleOpen(from, profile.role) ? from : homeForRole(profile.role)
     const code = getPendingSourceCode()
     if (code && profile.role === 'participant') return <ContinueToStudy code={code} fallback={target} />
     if (code) return <DropCodeAndRedirect to={target} />
