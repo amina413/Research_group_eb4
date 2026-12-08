@@ -1,12 +1,13 @@
 /**
  * Set up a study — /researcher/studies/new (B1). Figma 239-850 / 250-399.
- * Saves a draft; publishing (B2) happens on the study overview once the
- * tasks and rewards are ready.
+ * Step 1 of the set-up flow: saves a draft, then goes on to questions and
+ * eligibility (step 2). Publishing (B2) is the last step.
  */
 import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@contract/routes'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Card, CardContent } from '@/components/ui/card'
+import { SetupSteps } from '@/features/studies/SetupSteps'
 import { StudyForm } from '@/features/studies/StudyForm'
 import { useCreateStudy } from '@/features/studies/useStudies'
 
@@ -24,19 +25,20 @@ export default function NewStudyPage() {
           Set up a study
         </h1>
         <p className="text-muted-foreground">
-          Your study is saved as a draft. Next you'll add tasks and rewards, then publish it to get a QR code.
+          Your study is saved as a draft. Next you'll add questions and rewards, then publish it to get a QR code.
         </p>
       </header>
+      <SetupSteps current={1} />
 
       <Card>
         <CardContent>
           <StudyForm
-            submitLabel="Save draft"
+            submitLabel="Save and continue"
             pendingLabel="Saving…"
             isPending={create.isPending}
             onCancel={() => void navigate(ROUTES.researcher)}
             onSubmit={(input) =>
-              create.mutate(input, { onSuccess: (study) => void navigate(ROUTES.researcherStudy(study.id)) })
+              create.mutate(input, { onSuccess: (study) => void navigate(ROUTES.researcherStudyTasks(study.id)) })
             }
             error={
               create.isError && (

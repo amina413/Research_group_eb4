@@ -37,18 +37,20 @@ describe('quotas (C6, R-R9)', () => {
     expect(quotas.reduce((n, q) => n + q.approved_count, 0)).toBe(18)
   })
 
-  it('shows progress per answer on the overview', async () => {
+  it('shows progress per answer on the dashboard (read only) and links to where they are set', async () => {
     setMockSession('researcher')
     const { quotas } = await getStudyStats(MOOD)
     renderAt(ROUTES.researcherStudy(MOOD), 'researcher')
-    const section = await quotasSection()
-    expect(within(section).getByRole('heading', { name: 'Age band' })).toBeInTheDocument()
+    const section = (await screen.findByRole('heading', { name: 'Quotas' })).closest('section') as HTMLElement
+    expect(await within(section).findByRole('heading', { name: 'Age band' })).toBeInTheDocument()
     const row = within(section).getByText('18–24').closest('li') as HTMLElement
     expect(row).toHaveTextContent(`${quotas[0].approved_count} / 15`)
+    expect(within(section).queryByRole('button', { name: /^Remove quota/ })).not.toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'Change quotas' })).toHaveAttribute('href', ROUTES.researcherStudyTasks(MOOD))
   })
 
-  it('adds a quota, hides answers that already have one, and removes it', async () => {
-    renderAt(ROUTES.researcherStudy(MOOD), 'researcher')
+  it('adds a quota on the tasks page, hides answers that already have one, and removes it', async () => {
+    renderAt(ROUTES.researcherStudyTasks(MOOD), 'researcher')
     const user = userEvent.setup()
     const section = await quotasSection()
 

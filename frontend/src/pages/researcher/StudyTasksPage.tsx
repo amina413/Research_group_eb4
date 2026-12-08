@@ -1,6 +1,7 @@
 /**
- * Tasks — /researcher/studies/:studyId/tasks (B5, B6). Lists the onboarding
- * questionnaire and every task, and opens the task builder to add or edit one.
+ * Tasks — /researcher/studies/:studyId/tasks (B5, B6, C6 quotas). Lists the
+ * onboarding questionnaire, its quotas and every task, and opens the task
+ * builder. Step 2 of the set-up flow (Figma 262-1423, 262-1573).
  */
 import { useState } from 'react'
 import type { StudyRow, TaskRow } from '@contract/database.types'
@@ -9,7 +10,9 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { QuotaEditor } from '@/features/studies/Quotas'
 import { StudyLayout } from '@/features/studies/StudyLayout'
+import { useStudyStats } from '@/features/studies/useStudies'
 import { FREQUENCIES, TASK_TYPES } from '@/features/tasks/taskForm'
 import { TaskEditor } from '@/features/tasks/TaskEditor'
 import { useSaveTask, useStudyTasks } from '@/features/tasks/useTasks'
@@ -56,6 +59,7 @@ function TaskSummary({ entry, onEdit }: { entry: TaskWithQuestions; onEdit: () =
 function Tasks({ study }: { study: StudyRow }) {
   const { data, isPending, isError, refetch } = useStudyTasks(study.id)
   const save = useSaveTask(study.id)
+  const stats = useStudyStats(study.id)
   const [editing, setEditing] = useState<TaskWithQuestions | 'new' | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
 
@@ -110,6 +114,23 @@ function Tasks({ study }: { study: StudyRow }) {
         ))}
       </section>
 
+      <section aria-labelledby="quotas-title" className="flex flex-col gap-4">
+        <h2 id="quotas-title" className="text-section font-semibold">
+          Quotas
+        </h2>
+        <Card>
+          <CardContent>
+            {stats.data ? (
+              <QuotaEditor studyId={study.id} quotas={stats.data.quotas} questions={onboarding.flatMap((e) => e.questions)} />
+            ) : stats.isError ? (
+              <LoadError message="We couldn't load the quotas." onRetry={() => void stats.refetch()} />
+            ) : (
+              <Loading label="Loading quotas…" />
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
       <section aria-labelledby="tasks-title" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="tasks-title" className="text-section font-semibold">
@@ -147,5 +168,5 @@ function Tasks({ study }: { study: StudyRow }) {
 }
 
 export default function StudyTasksPage() {
-  return <StudyLayout section="Tasks">{(study) => <Tasks study={study} />}</StudyLayout>
+  return <StudyLayout section="Tasks" setupStep={2}>{(study) => <Tasks study={study} />}</StudyLayout>
 }

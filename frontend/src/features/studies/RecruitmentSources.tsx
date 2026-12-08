@@ -18,7 +18,7 @@ import { useCreateRecruitmentSource } from './useStudies'
 /** QR size in canvas pixels: large enough to print on a poster. */
 const QR_PIXELS = 512
 
-function SourceCard({ source, study }: { source: RecruitmentSourceRow; study: StudyRow }) {
+export function SourceCard({ source, study }: { source: RecruitmentSourceRow; study: StudyRow }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const url = joinUrl(source.code)
   const fileName = `qr-${source.code}.png`

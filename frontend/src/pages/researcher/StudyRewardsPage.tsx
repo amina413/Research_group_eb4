@@ -74,5 +74,5 @@ function Rewards({ study }: { study: StudyRow }) {
 }
 
 export default function StudyRewardsPage() {
-  return <StudyLayout section="Rewards">{(study) => <Rewards study={study} />}</StudyLayout>
+  return <StudyLayout section="Rewards" setupStep={3}>{(study) => <Rewards study={study} />}</StudyLayout>
 }
