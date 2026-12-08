@@ -1,5 +1,8 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { canRoleOpen } from '@/features/auth/roleHome'
+import { MOCK_DEV_PASSWORD } from '@/mocks/accounts'
 import { ROUTES } from '@contract/routes'
 import type { MockSession } from '@/mocks/session'
 import { renderAt } from '@/test/renderRoute'
@@ -79,6 +82,40 @@ describe('role guards (A3)', () => {
       const router = renderAt(ROUTES.register, 'researcher')
       expect(await heading('My studies')).toBeInTheDocument()
       expect(router.state.location.pathname).toBe(ROUTES.researcher)
+    })
+  })
+
+  describe('logging in after a signed-out visit', () => {
+    async function logIn(email: string) {
+      const user = userEvent.setup()
+      await user.type(await screen.findByLabelText('Email'), email)
+      await user.type(screen.getByLabelText('Password'), MOCK_DEV_PASSWORD)
+      await user.click(screen.getByRole('button', { name: 'Log in' }))
+    }
+
+    it('returns to the page the user was trying to open', async () => {
+      const router = renderAt(ROUTES.participantRewards, 'signed_out')
+      await logIn('participant@example.com')
+      await screen.findByRole('heading', { level: 1 })
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe(ROUTES.participantRewards))
+    })
+
+    it("a researcher who was sent from a participant page goes to their own area, not the participant one", async () => {
+      const router = renderAt(ROUTES.participant, 'signed_out')
+      await logIn('researcher@example.com')
+      expect(await heading('My studies')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe(ROUTES.researcher)
+    })
+
+    it('only pages in the role\'s own area (or settings) are remembered', () => {
+      expect(canRoleOpen(ROUTES.researcherStudy('x'), 'researcher')).toBe(true)
+      expect(canRoleOpen(ROUTES.settings, 'researcher')).toBe(true)
+      expect(canRoleOpen(ROUTES.participant, 'researcher')).toBe(false)
+      expect(canRoleOpen(ROUTES.admin, 'researcher')).toBe(false)
+      expect(canRoleOpen('/researcherish', 'researcher')).toBe(false)
+      expect(canRoleOpen(ROUTES.onboarding('x'), 'participant')).toBe(true)
+      expect(canRoleOpen(ROUTES.adminUsers, 'participant')).toBe(false)
+      expect(canRoleOpen(ROUTES.adminUsers, 'admin')).toBe(true)
     })
   })
 })

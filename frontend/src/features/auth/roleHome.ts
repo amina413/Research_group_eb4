@@ -22,3 +22,18 @@ export interface LoginRedirectState {
 export function isSafeInternalPath(path: unknown): path is string {
   return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
 }
+
+const underPath = (path: string, base: string) => path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`)
+
+/** Whether a remembered page belongs to this role's area (or any signed-in user's), so login can return to it. */
+export function canRoleOpen(path: string, role: UserRole): boolean {
+  if (underPath(path, ROUTES.settings)) return true
+  switch (role) {
+    case 'participant':
+      return underPath(path, ROUTES.participant) || underPath(path, ROUTES.onboarding('').slice(0, -1))
+    case 'researcher':
+      return underPath(path, ROUTES.researcher)
+    case 'admin':
+      return underPath(path, ROUTES.admin)
+  }
+}
