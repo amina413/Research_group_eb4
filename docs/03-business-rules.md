@@ -20,6 +20,7 @@ fill in details (numbers, edge cases) that still need team sign-off.
 | R-R7 | Pending applications are not counted toward the target — only approved ones. | BE | Proposed |
 | R-R8 | A participant must tick the data-use consent statement on the onboarding form to apply. `apply_to_study` refuses without `p_consent = true` and stores `enrolments.consented_at`. | BE (`apply_to_study`) + FE (form validation) | Proposed |
 | R-R9 | Quotas (`study_quotas`) are targets for balanced recruitment by onboarding answer (e.g. age band). They are shown to researchers with approved counts; they do not block applying or approving. Only `single_choice` onboarding questions can have quotas. | BE (`get_study_stats`, constraints) + FE (display) | Proposed |
+| R-R10 | A participant can withdraw from a study at any time while their enrolment is `pending` or `approved` (`withdraw_enrolment`). It cannot be undone, and they cannot apply to that study again (R-R4). Answers already given are kept. Rewards already unlocked stay owed and can still be issued; no new rewards unlock and no more reminders are sent. A withdrawn place no longer counts toward the target. | BE (`withdraw_enrolment`, `evaluate_progress`) + FE (confirm dialog) | Proposed |
 
 ## Progress and milestones
 
