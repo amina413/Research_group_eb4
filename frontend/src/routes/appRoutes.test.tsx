@@ -47,7 +47,7 @@ describe('role guards (A3)', () => {
       ['participant', ROUTES.participant, 'My dashboard'],
       ['participant', ROUTES.onboarding('11111111-1111-1111-1111-111111111111'), 'Tell us about you'],
       ['researcher', ROUTES.researcher, 'My studies'],
-      ['researcher', ROUTES.researcherStudyParticipants('s1'), 'Participants'],
+      ['researcher', ROUTES.researcherStudyParticipants('11111111-1111-1111-1111-111111111111'), 'Daily Mood & Sleep Study'],
       ['admin', ROUTES.admin, 'Admin overview'],
       ['admin', ROUTES.adminUsers, 'Manage users'],
     ])('%s can open %s', async (session, path, title) => {

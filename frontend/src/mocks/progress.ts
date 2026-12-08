@@ -1,0 +1,140 @@
+/**
+ * Mock of the backend's progress logic: get_participation_summary,
+ * get_study_stats and evaluate_progress (rules R-M1–R-M9). The real versions
+ * are database functions; the UI only displays what they return (R-P5).
+ */
+import type {
+  EnrolmentRow,
+  MilestoneReward,
+  ParticipationSummary,
+  RewardRow,
+  StudyRow,
+  StudyStats,
+} from '@contract/database.types';
+import { ROUTES } from '@contract/routes';
+import { addDays, today } from '@/mocks/dates';
+import { enrolmentsTable, taskResponsesTable } from '@/mocks/enrolments';
+import { recruitmentSourcesTable } from '@/mocks/recruitmentSources';
+import { notificationsTable, rewardClaimsTable, rewardsTable } from '@/mocks/rewards';
+import { occurrencesFor, type Occurrence } from '@/mocks/schedule';
+import { studiesTable } from '@/mocks/studies';
+import { tasksTable } from '@/mocks/tasks';
+
+/** R-M9 window (R-G1: one place per side). */
+export const FALLING_BEHIND_DAYS = 3;
+
+const responseKey = (taskId: string, dueDate: string) => `${taskId}|${dueDate}`;
+
+export interface EnrolmentSchedule {
+  occurrences: Occurrence[];
+  done: Set<string>;
+}
+
+export function scheduleFor(enrolment: EnrolmentRow): EnrolmentSchedule {
+  const study = studiesTable.all().find((s) => s.id === enrolment.study_id);
+  const occurrences = study && enrolment.status !== 'pending' && enrolment.status !== 'rejected'
+    ? occurrencesFor(study, tasksTable.all(), enrolment.reviewed_at)
+    : [];
+  const done = new Set(
+    taskResponsesTable
+      .all()
+      .filter((r) => r.enrolment_id === enrolment.id)
+      .map((r) => responseKey(r.task_id, r.due_date)),
+  );
+  return { occurrences, done };
+}
+
+export const isDone = (s: EnrolmentSchedule, o: Occurrence) => s.done.has(responseKey(o.task_id, o.due_date));
+
+function toMilestone(r: RewardRow): MilestoneReward {
+  return { reward_id: r.id, completion_percent: r.completion_percent, title: r.title, reward_type: r.reward_type, amount_pence: r.amount_pence };
+}
+
+/**
+ * evaluate_progress for one enrolment (R-M8): reached milestones get an
+ * `unlocked` claim once, plus a reward_unlocked notification. Claims never re-lock.
+ */
+function unlockReachedMilestones(enrolment: EnrolmentRow, study: StudyRow, completion: number): void {
+  const claims = rewardClaimsTable.all();
+  const mine = new Set(claims.filter((c) => c.enrolment_id === enrolment.id).map((c) => c.reward_id));
+  const reached = rewardsTable
+    .all()
+    .filter((r) => r.study_id === study.id && r.completion_percent <= completion && r.completion_percent >= study.payment_threshold_percent)
+    .filter((r) => !mine.has(r.id));
+  if (reached.length === 0) return;
+  const now = new Date().toISOString();
+  rewardClaimsTable.save([
+    ...claims,
+    ...reached.map((r) => ({ id: crypto.randomUUID(), reward_id: r.id, enrolment_id: enrolment.id, status: 'unlocked' as const, unlocked_at: now, issued_at: null })),
+  ]);
+  notificationsTable.save([
+    ...notificationsTable.all(),
+    ...reached.map((r) => ({
+      id: crypto.randomUUID(),
+      user_id: enrolment.participant_id,
+      type: 'reward_unlocked' as const,
+      title: `You unlocked a reward: ${r.title}`,
+      body: `You reached ${r.completion_percent}% of ${study.title}.`,
+      link: ROUTES.participantRewards,
+      read_at: null,
+      created_at: now,
+    })),
+  ]);
+}
+
+/** get_participation_summary (contract §4). */
+export function participationSummary(enrolmentId: string): ParticipationSummary | null {
+  const enrolment = enrolmentsTable.all().find((e) => e.id === enrolmentId);
+  if (!enrolment) return null;
+  const study = studiesTable.all().find((s) => s.id === enrolment.study_id);
+  if (!study) return null;
+
+  const schedule = scheduleFor(enrolment);
+  const total = schedule.occurrences.length;
+  const completed = schedule.occurrences.filter((o) => isDone(schedule, o)).length;
+  const completion = total === 0 ? 0 : Math.floor((completed / total) * 100); // R-M1
+
+  unlockReachedMilestones(enrolment, study, completion);
+
+  const rewards = rewardsTable
+    .all()
+    .filter((r) => r.study_id === study.id && r.completion_percent >= study.payment_threshold_percent)
+    .sort((a, b) => a.completion_percent - b.completion_percent);
+  const claims = rewardClaimsTable.all().filter((c) => c.enrolment_id === enrolment.id && c.status !== 'locked');
+  const unlocked = rewards.flatMap((r) => {
+    const claim = claims.find((c) => c.reward_id === r.id);
+    return claim && claim.status !== 'locked' ? [{ ...toMilestone(r), status: claim.status }] : [];
+  });
+  const next = rewards.find((r) => r.completion_percent > completion && !claims.some((c) => c.reward_id === r.id));
+
+  // R-M9: a progress task due in the last 3 days was missed.
+  const t = today();
+  const windowStart = addDays(t, -FALLING_BEHIND_DAYS);
+  const behind = schedule.occurrences.some((o) => o.period_end >= windowStart && o.period_end < t && !isDone(schedule, o));
+
+  return {
+    enrolment_id: enrolment.id,
+    completion_percent: completion,
+    completed_count: completed,
+    total_count: total,
+    payment_threshold_percent: study.payment_threshold_percent,
+    earned_pence: unlocked.reduce((sum, m) => sum + (m.amount_pence ?? 0), 0),
+    unlocked_milestones: unlocked,
+    next_milestone: next ? toMilestone(next) : null,
+    is_behind_schedule: behind,
+  };
+}
+
+/** get_study_stats (contract §4). */
+export function studyStats(studyId: string): StudyStats {
+  const enrolments = enrolmentsTable.all().filter((e) => e.study_id === studyId);
+  const count = (...statuses: EnrolmentRow['status'][]) => enrolments.filter((e) => statuses.includes(e.status)).length;
+  const sources = recruitmentSourcesTable.all().filter((s) => s.study_id === studyId);
+  return {
+    applied: enrolments.length,
+    pending: count('pending'),
+    approved: count('approved', 'completed'),
+    rejected: count('rejected'),
+    by_source: sources.map((s) => ({ label: s.label, code: s.code, count: enrolments.filter((e) => e.source_id === s.id).length })),
+  };
+}

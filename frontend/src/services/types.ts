@@ -1,4 +1,14 @@
-import type { Json, TaskQuestionRow, TaskRow } from '@contract/database.types'
+import type {
+  EnrolmentRow,
+  Json,
+  ProfileRow,
+  RewardClaimRow,
+  RewardRow,
+  StudyRow,
+  TaskQuestionRow,
+  TaskResponseRow,
+  TaskRow,
+} from '@contract/database.types'
 
 /** Inputs for service functions. Same shapes for mock/ and supabase/. */
 
@@ -29,3 +39,77 @@ export interface OnboardingQuestionnaire {
   task: TaskRow
   questions: TaskQuestionRow[]
 }
+
+/** A task and its questions, ordered by position (B5, B6, D2). */
+export type TaskWithQuestions = OnboardingQuestionnaire
+
+/** B1 — the editable `studies` columns. Status and approved_count are not set here. */
+export type StudyInput = Pick<
+  StudyRow,
+  'title' | 'description' | 'eligibility_criteria' | 'target_participants' | 'start_date' | 'end_date' | 'payment_threshold_percent'
+>
+
+/** B5/B6 — a question as edited in the task builder. `id` is set when it already exists. */
+export type QuestionInput = Pick<TaskQuestionRow, 'prompt' | 'question_type' | 'options' | 'is_required'> & { id?: string }
+
+/** B5/B6 — the editable `tasks` columns plus its questions in order (position = index + 1). */
+export type TaskInput = Pick<
+  TaskRow,
+  'title' | 'description' | 'task_type' | 'frequency' | 'counts_towards_progress' | 'is_active' | 'opens_at' | 'closes_at'
+> & { questions: QuestionInput[] }
+
+/** C5 — one applicant as a researcher/admin reviews them. No name or email (R-X8). */
+export interface Applicant {
+  enrolment: EnrolmentRow
+  study_title: string
+  source_label: string | null
+  /** Onboarding questions with this applicant's answer (shape B value, undefined if skipped). */
+  answers: { question: TaskQuestionRow; answer: Json | undefined }[]
+}
+
+/** C8 — every response for a study, for CSV export. */
+export interface StudyResponses {
+  tasks: TaskWithQuestions[]
+  responses: TaskResponseRow[]
+}
+
+/** D1 — a progress task open today for the participant. */
+export interface TodayTask {
+  task: TaskRow
+  /** task_responses.due_date for the current period. */
+  due_date: string
+  is_done: boolean
+}
+
+/** D2 — a task as the participant opens it. */
+export interface ParticipantTask extends TaskWithQuestions {
+  enrolment_id: string
+  /** The current period's due_date, or null when the task isn't open today. */
+  due_date: string | null
+  already_submitted: boolean
+}
+
+/** D2 — same columns as task_responses. */
+export type SubmitTaskResponseInput = Pick<TaskResponseRow, 'task_id' | 'enrolment_id' | 'due_date' | 'answers'>
+
+/** B7 — a study's payment threshold and its milestone rewards. */
+export interface RewardsInput {
+  payment_threshold_percent: number
+  rewards: Pick<RewardRow, 'title' | 'description' | 'reward_type' | 'completion_percent' | 'amount_pence'>[]
+}
+
+/** E4 — a reward claim with the reward and study it belongs to. */
+export interface RewardClaimView {
+  claim: RewardClaimRow
+  reward: RewardRow
+  study_title: string
+}
+
+/** E1 — a study with its owner's name (admin view). */
+export interface AdminStudy {
+  study: StudyRow
+  researcher_name: string
+}
+
+/** A4 — the profile fields a user can change. */
+export type ProfileInput = Pick<ProfileRow, 'full_name' | 'date_of_birth'>

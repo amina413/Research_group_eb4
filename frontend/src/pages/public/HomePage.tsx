@@ -17,15 +17,15 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section aria-labelledby="home-title" className="flex flex-col items-start gap-4">
-        <h1 id="home-title" className="text-hero font-bold">
+      <section aria-labelledby="home-title" className="flex flex-col items-center gap-6 py-8 text-center">
+        <h1 id="home-title" className="text-hero font-semibold">
           Take part in research that fits your day
         </h1>
-        <p className="max-w-prose">
+        <p className="max-w-prose text-subsection text-muted-foreground">
           Join studies run by researchers, complete short tasks from your phone and earn rewards for
           taking part.
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-4">
           {profile ? (
             <Button asChild>
               <Link to={homeForRole(profile.role)}>Go to your dashboard</Link>
@@ -35,7 +35,7 @@ export default function HomePage() {
               <Button asChild>
                 <Link to={ROUTES.register}>I want to take part</Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild variant="secondary">
                 <Link to={ROUTES.login}>I'm a researcher</Link>
               </Button>
             </>
@@ -44,13 +44,13 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="how-title" className="flex flex-col gap-4">
-        <h2 id="how-title" className="font-bold">
+        <h2 id="how-title" className="text-section font-semibold">
           How it works
         </h2>
         <ol className="grid gap-4 md:grid-cols-3">
           {STEPS.map((step) => (
             <li key={step.title}>
-              <Card className="h-full bg-secondary text-secondary-foreground ring-0">
+              <Card className="h-full">
                 <CardHeader>
                   <CardTitle>{step.title}</CardTitle>
                 </CardHeader>

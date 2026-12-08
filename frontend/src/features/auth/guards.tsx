@@ -24,7 +24,7 @@ function AuthLoading() {
 
 function AuthError() {
   return (
-    <p role="alert" className="font-bold text-destructive">
+    <p role="alert" className="font-semibold text-destructive">
       We couldn't load your account. Please refresh the page.
     </p>
   )

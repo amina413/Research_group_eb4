@@ -14,7 +14,7 @@ export function PlaceholderPage({ title, description, features }: PlaceholderPag
 
   return (
     <section aria-labelledby="page-title" className="flex flex-col gap-4">
-      <h1 id="page-title" className="text-hero font-bold">
+      <h1 id="page-title" className="text-hero font-semibold">
         {title}
       </h1>
       <p>{description}</p>
@@ -22,7 +22,7 @@ export function PlaceholderPage({ title, description, features }: PlaceholderPag
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-helper">
           {params.map(([key, value]) => (
             <div key={key} className="flex gap-1">
-              <dt className="font-bold">{key}:</dt>
+              <dt className="font-semibold">{key}:</dt>
               <dd>{value}</dd>
             </div>
           ))}

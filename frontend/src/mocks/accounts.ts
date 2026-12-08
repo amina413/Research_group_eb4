@@ -7,7 +7,7 @@
  * survive a reload. Passwords are stored in plain text because this is mock data.
  */
 import type { ProfileRow } from '@contract/database.types';
-import { mockProfiles } from '@/mocks/profiles';
+import { generatedParticipants, mockProfiles } from '@/mocks/profiles';
 
 export const MOCK_DEV_PASSWORD = 'password123';
 
@@ -18,10 +18,32 @@ interface MockAccount {
 
 const STORAGE_KEY = 'kv6014.mockAccounts';
 
-const presetAccounts: MockAccount[] = Object.values(mockProfiles).map((profile) => ({
+const presetAccounts: MockAccount[] = [...Object.values(mockProfiles), ...generatedParticipants].map((profile) => ({
   profile,
   password: MOCK_DEV_PASSWORD,
 }));
+
+const EDITS_KEY = 'kv6014.mockProfileEdits';
+const DELETED_KEY = 'kv6014.mockDeletedAccounts';
+
+type ProfileEdit = Partial<Pick<ProfileRow, 'role' | 'full_name' | 'date_of_birth' | 'updated_at'>>;
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : (JSON.parse(raw) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage blocked — the change just won't survive a reload.
+  }
+}
 
 function isMockAccount(value: unknown): value is MockAccount {
   if (typeof value !== 'object' || value === null) return false;
@@ -47,7 +69,29 @@ function saveRegistered(accounts: MockAccount[]): void {
 }
 
 function allAccounts(): MockAccount[] {
-  return [...presetAccounts, ...loadRegistered()];
+  const edits = loadJson<Record<string, ProfileEdit>>(EDITS_KEY, {});
+  const deleted = new Set(loadJson<string[]>(DELETED_KEY, []));
+  return [...presetAccounts, ...loadRegistered()]
+    .filter((a) => !deleted.has(a.profile.id))
+    .map((a) => (edits[a.profile.id] ? { ...a, profile: { ...a.profile, ...edits[a.profile.id] } } : a));
+}
+
+/** Every profile (admin view, E2). */
+export function listProfiles(): ProfileRow[] {
+  return allAccounts().map((a) => a.profile);
+}
+
+/** Change a profile's role, name or date of birth (A4, A6). */
+export function editProfile(id: string, edit: ProfileEdit): ProfileRow | undefined {
+  const edits = loadJson<Record<string, ProfileEdit>>(EDITS_KEY, {});
+  edits[id] = { ...edits[id], ...edit, updated_at: new Date().toISOString() };
+  saveJson(EDITS_KEY, edits);
+  return findProfileById(id);
+}
+
+/** delete-account (A5): the account can no longer sign in or be listed. */
+export function deleteAccount(id: string): void {
+  saveJson(DELETED_KEY, [...loadJson<string[]>(DELETED_KEY, []), id]);
 }
 
 const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

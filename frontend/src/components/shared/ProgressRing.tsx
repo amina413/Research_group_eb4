@@ -40,8 +40,8 @@ export function ProgressRing({ value, label = 'Complete', className }: ProgressR
         />
       </svg>
       <div className="relative flex flex-col items-center">
-        <span className="text-progress font-bold">{clamped}%</span>
-        <span className="text-helper font-bold text-muted-foreground">{label}</span>
+        <span className="text-progress font-semibold">{clamped}%</span>
+        <span className="text-helper font-semibold text-muted-foreground">{label}</span>
       </div>
     </div>
   )

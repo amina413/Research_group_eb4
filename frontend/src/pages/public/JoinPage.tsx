@@ -23,7 +23,7 @@ function BackToHome() {
 
 function InfoPanel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card className="bg-secondary text-secondary-foreground ring-0">
+    <Card>
       <CardHeader>
         <CardTitle>
           <h2>{title}</h2>
@@ -40,9 +40,9 @@ function JoinCard({ code, studyId, spotsLeft }: { code: string; studyId: string;
   const registerHref = `${ROUTES.register}?code=${encodeURIComponent(code)}`
 
   return (
-    <Card className="bg-muted ring-0">
+    <Card>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-number font-bold">
+        <p className="text-number font-semibold">
           {spotsLeft} {spotsLeft === 1 ? 'place' : 'places'} left
         </p>
         {isPending ? null : profile === null ? (
@@ -56,7 +56,7 @@ function JoinCard({ code, studyId, spotsLeft }: { code: string; studyId: string;
             </Link>
           </Button>
         ) : (
-          <p className="font-bold">This page is for participants.</p>
+          <p className="font-semibold">This page is for participants.</p>
         )}
       </CardContent>
     </Card>
@@ -68,9 +68,9 @@ function NotAcceptingPanel({ title, text }: { title: string; text: string }) {
   return (
     <section
       aria-labelledby="not-accepting-title"
-      className="flex flex-col gap-1 bg-primary p-6 text-primary-foreground"
+      className="flex flex-col gap-2 rounded-md bg-card p-6 ring-1 ring-border"
     >
-      <h2 id="not-accepting-title" className="font-bold">
+      <h2 id="not-accepting-title" className="text-subsection font-semibold">
         {title}
       </h2>
       <p>{text}</p>
@@ -80,7 +80,7 @@ function NotAcceptingPanel({ title, text }: { title: string; text: string }) {
 
 function StudyHeader({ study }: { study: StudyLandingInfo }) {
   return (
-    <h1 id="study-title" className="text-hero font-bold">
+    <h1 id="study-title" className="text-hero font-semibold">
       {study.title}
     </h1>
   )
@@ -105,7 +105,7 @@ export default function JoinPage() {
   if (isError) {
     return (
       <section role="alert" className="flex flex-col items-start gap-4">
-        <h1 className="text-hero font-bold">Something went wrong</h1>
+        <h1 className="text-hero font-semibold">Something went wrong</h1>
         <p>We couldn't load this study. Please try again.</p>
         <Button onClick={() => void refetch()}>Try again</Button>
       </section>
@@ -117,7 +117,7 @@ export default function JoinPage() {
   if (view === 'not_found' || !study) {
     return (
       <section aria-labelledby="not-found-title" className="flex flex-col items-start gap-4">
-        <h1 id="not-found-title" className="text-hero font-bold">
+        <h1 id="not-found-title" className="text-hero font-semibold">
           We couldn't find that study
         </h1>
         <p>Check the link or QR code you were given. It may have been typed incorrectly, or the study may have been removed.</p>

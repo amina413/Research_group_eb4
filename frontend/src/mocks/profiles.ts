@@ -32,3 +32,28 @@ export const mockProfiles: Record<UserRole, ProfileRow> = {
     updated_at: '2026-10-01T09:00:00Z',
   },
 };
+
+const FIRST_NAMES = ['Amara', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hamza', 'Isla', 'Jack', 'Kiran', 'Leah', 'Mo', 'Nia', 'Owen', 'Priya', 'Quinn', 'Rosa', 'Sam', 'Tara']
+const LAST_NAMES = ['Ahmed', 'Brown', 'Clarke', 'Davies', 'Evans', 'Fraser', 'Green', 'Hughes', 'Iqbal', 'Jones', 'Khan', 'Lewis']
+
+/** Id of the n-th generated participant (1-based). */
+export const generatedParticipantId = (n: number) => `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+/** How many generated participants exist (enough for every seeded enrolment). */
+export const GENERATED_PARTICIPANT_COUNT = 40
+
+/** Extra participants so researcher and admin tables have realistic data. */
+export const generatedParticipants: ProfileRow[] = Array.from({ length: GENERATED_PARTICIPANT_COUNT }, (_, i) => {
+  const n = i + 1
+  const first = FIRST_NAMES[i % FIRST_NAMES.length]
+  const last = LAST_NAMES[(i * 7) % LAST_NAMES.length]
+  return {
+    id: generatedParticipantId(n),
+    role: 'participant',
+    full_name: `${first} ${last}`,
+    email: `${first}.${last}.${n}@example.com`.toLowerCase(),
+    date_of_birth: null,
+    created_at: '2026-11-03T09:00:00Z',
+    updated_at: '2026-11-03T09:00:00Z',
+  }
+})

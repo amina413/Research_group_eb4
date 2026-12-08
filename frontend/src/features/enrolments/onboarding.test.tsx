@@ -80,7 +80,7 @@ describe('onboarding questionnaire (C3)', () => {
     // Optional questions have no error
     expect(screen.getByRole('textbox', { name: 'Occupation (optional)' })).not.toHaveAttribute('aria-invalid')
     expect(screen.getByRole('group', { name: 'Which wearables do you use? (optional)' })).not.toHaveAttribute('aria-invalid')
-    expect(listEnrolments()).toHaveLength(0)
+    expect(listEnrolments().filter((e) => e.participant_id === PARTICIPANT)).toHaveLength(0)
   })
 
   it('submitting creates a pending enrolment with shape-B answers and goes to the pending screen', async () => {
@@ -97,7 +97,8 @@ describe('onboarding questionnaire (C3)', () => {
     expect(router.state.location.pathname).toBe(ROUTES.participantPending)
     expect(screen.getByRole('heading', { name: 'Pending approval' })).toBeInTheDocument()
 
-    const enrolments = listEnrolments()
+    // Seeded applicants exist too; look at this participant's rows only.
+    const enrolments = listEnrolments().filter((e) => e.participant_id === PARTICIPANT)
     expect(enrolments).toHaveLength(1)
     expect(enrolments[0]).toMatchObject({
       study_id: MOOD_STUDY,
@@ -105,8 +106,9 @@ describe('onboarding questionnaire (C3)', () => {
       status: 'pending',
       source_id: mockRecruitmentSources.find((s) => s.code === 'LIBPOST1')?.id,
     })
-    const [response] = listTaskResponses()
-    expect(response.enrolment_id).toBe(enrolments[0].id)
+    const responses = listTaskResponses().filter((r) => r.enrolment_id === enrolments[0].id)
+    expect(responses).toHaveLength(1)
+    const [response] = responses
     // Shape B: keyed by question id; unanswered optional questions left out
     expect(response.answers).toEqual({
       [Q(1)]: '18_24',
@@ -131,7 +133,7 @@ describe('onboarding questionnaire (C3)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This group is currently full')
     expect(router.state.location.pathname).toBe(ROUTES.onboarding(FULL_STUDY))
-    expect(listEnrolments()).toHaveLength(0)
+    expect(listEnrolments().filter((e) => e.participant_id === PARTICIPANT)).toHaveLength(0)
     expect(getPendingSourceCode()).toBe('GYMFULL1')
   })
 })

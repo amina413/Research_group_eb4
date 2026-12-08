@@ -1,7 +1,8 @@
 // Mock data MUST use exact contract field names and enum values.
 import type { RecruitmentSourceRow } from '@contract/database.types';
+import { mockTable } from '@/mocks/store';
 
-/** One default source per mock study; codes match mockLandingByCode in mocks/studies.ts. */
+/** One default source per mock study, plus a second source on the Mood study (B3). */
 export const mockRecruitmentSources: RecruitmentSourceRow[] = [
   {
     id: 'a1111111-0000-0000-0000-000000000001',
@@ -10,6 +11,14 @@ export const mockRecruitmentSources: RecruitmentSourceRow[] = [
     code: 'LIBPOST1',
     is_default: true,
     created_at: '2026-11-15T10:00:00Z',
+  },
+  {
+    id: 'a1111111-0000-0000-0000-000000000002',
+    study_id: '11111111-1111-1111-1111-111111111111',
+    label: 'Instagram',
+    code: 'INSTAMS1',
+    is_default: false,
+    created_at: '2026-11-16T10:00:00Z',
   },
   {
     id: 'a4444444-0000-0000-0000-000000000001',
@@ -36,3 +45,7 @@ export const mockRecruitmentSources: RecruitmentSourceRow[] = [
     created_at: '2026-11-16T10:00:00Z',
   },
 ];
+
+export const recruitmentSourcesTable = mockTable<RecruitmentSourceRow>('kv6014.mockRecruitmentSources', () =>
+  structuredClone(mockRecruitmentSources),
+);
