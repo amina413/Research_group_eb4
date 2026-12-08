@@ -126,6 +126,8 @@ export interface EnrolmentRow {
   reviewed_at: string | null;
   reviewed_by: string | null;
   rejection_reason: string | null;
+  /** When the participant left the study. Set by withdraw_enrolment (R-R10). */
+  withdrawn_at: string | null;
 }
 
 export interface TaskResponseRow {
@@ -215,6 +217,7 @@ export interface StudyStats {
   pending: number;
   approved: number;
   rejected: number;
+  withdrawn: number;
   by_source: { label: string; code: string; count: number }[];
   /** One row per study_quotas row, with approved enrolments whose onboarding answer matches (R-R9). */
   quotas: QuotaProgress[];
@@ -254,6 +257,7 @@ export const RPC = {
   apply_to_study: 'apply_to_study',
   approve_enrolment: 'approve_enrolment',
   reject_enrolment: 'reject_enrolment',
+  withdraw_enrolment: 'withdraw_enrolment',
   get_participation_summary: 'get_participation_summary',
   get_study_stats: 'get_study_stats',
 } as const;
