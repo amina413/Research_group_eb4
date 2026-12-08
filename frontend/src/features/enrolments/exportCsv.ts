@@ -14,6 +14,7 @@ export function applicantsCsv(applicants: Applicant[]): string {
       status: a.enrolment.status,
       source: a.source_label ?? '',
       applied_at: a.enrolment.applied_at,
+      consented_at: a.enrolment.consented_at ?? '',
       reviewed_at: a.enrolment.reviewed_at ?? '',
       rejection_reason: a.enrolment.rejection_reason ?? '',
     }
@@ -23,7 +24,7 @@ export function applicantsCsv(applicants: Applicant[]): string {
     }
     return row
   })
-  return Papa.unparse(rows, { columns: ['enrolment_id', 'status', 'source', 'applied_at', 'reviewed_at', 'rejection_reason', ...prompts.map((q) => q.prompt)] })
+  return Papa.unparse(rows, { columns: ['enrolment_id', 'status', 'source', 'applied_at', 'consented_at', 'reviewed_at', 'rejection_reason', ...prompts.map((q) => q.prompt)] })
 }
 
 /** One row per answered question: enrolment, task, period, question, answer. */

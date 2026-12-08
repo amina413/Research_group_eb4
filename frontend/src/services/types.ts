@@ -1,4 +1,5 @@
 import type {
+  StudyQuotaRow,
   EnrolmentRow,
   Json,
   ProfileRow,
@@ -32,6 +33,8 @@ export interface ApplyToStudyInput {
   p_source_code: string | null
   /** Shape B: answers keyed by task_questions.id. */
   p_answers: Json
+  /** The participant ticked the data-use consent statement (R-R8). */
+  p_consent: boolean
 }
 
 /** C3 — a study's onboarding task and its questions, ordered by position. */
@@ -46,7 +49,15 @@ export type TaskWithQuestions = OnboardingQuestionnaire
 /** B1 — the editable `studies` columns. Status and approved_count are not set here. */
 export type StudyInput = Pick<
   StudyRow,
-  'title' | 'description' | 'eligibility_criteria' | 'target_participants' | 'start_date' | 'end_date' | 'payment_threshold_percent'
+  | 'title'
+  | 'description'
+  | 'eligibility_criteria'
+  | 'target_participants'
+  | 'start_date'
+  | 'end_date'
+  | 'payment_threshold_percent'
+  | 'contact_name'
+  | 'contact_email'
 >
 
 /** B5/B6 — a question as edited in the task builder. `id` is set when it already exists. */
@@ -113,3 +124,6 @@ export interface AdminStudy {
 
 /** A4 — the profile fields a user can change. */
 export type ProfileInput = Pick<ProfileRow, 'full_name' | 'date_of_birth'>
+
+/** C6 / R-R9 — a new quota for one answer to an onboarding single_choice question. */
+export type QuotaInput = Pick<StudyQuotaRow, 'question_id' | 'choice_value' | 'target_count'>

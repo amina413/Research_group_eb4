@@ -14,7 +14,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApplicantsTable } from '@/features/enrolments/ApplicantsTable'
 import { applicantsCsv, downloadCsv, responsesCsv } from '@/features/enrolments/exportCsv'
 import { useFetchStudyResponses, useStudyApplicants } from '@/features/enrolments/useReview'
+import { QuotaList } from '@/features/studies/Quotas'
 import { StudyLayout } from '@/features/studies/StudyLayout'
+import { useStudyStats } from '@/features/studies/useStudies'
 
 const TABS: { value: EnrolmentStatus | 'all'; label: string }[] = [
   { value: 'pending', label: 'Pending' },
@@ -22,6 +24,20 @@ const TABS: { value: EnrolmentStatus | 'all'; label: string }[] = [
   { value: 'rejected', label: 'Rejected' },
   { value: 'all', label: 'All' },
 ]
+
+/** Read-only quota progress next to the review list (R-R9). */
+function QuotaSummary({ studyId }: { studyId: string }) {
+  const { data } = useStudyStats(studyId)
+  if (!data || data.quotas.length === 0) return null
+  return (
+    <details className="rounded-md bg-card p-4 ring-1 ring-border">
+      <summary className="cursor-pointer font-semibold">Quota progress</summary>
+      <div className="mt-4">
+        <QuotaList quotas={data.quotas} />
+      </div>
+    </details>
+  )
+}
 
 const fileSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -86,6 +102,8 @@ function Participants({ study }: { study: StudyRow }) {
       <p className="text-helper text-muted-foreground">
         {study.approved_count} of {study.target_participants} places filled. Recruitment closes automatically at the target.
       </p>
+
+      <QuotaSummary studyId={study.id} />
 
       {applicants.length === 0 ? (
         <EmptyState message="Nobody has applied yet. Share the QR code from the overview to start recruiting." />

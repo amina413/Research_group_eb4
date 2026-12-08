@@ -5,6 +5,7 @@ import { TopNav, type NavItem } from '@/components/layout/TopNav'
 import { homeForRole } from '@/features/auth/roleHome'
 import { useSignOut } from '@/features/auth/useAuthMutations'
 import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
+import { Loading } from '@/components/shared/QueryState'
 
 // Dev-only: not included in production builds, and hidden when real auth is on.
 const DevRoleSwitcher =
@@ -55,7 +56,9 @@ export function AppShell() {
       </a>
       <TopNav items={items} actions={actions} onSignOut={profile ? handleSignOut : undefined} />
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-inset py-8 outline-none md:px-inset-lg">
-        <Outlet />
+        <Suspense fallback={<Loading label="Loading page…" />}>
+          <Outlet />
+        </Suspense>
       </main>
       {DevRoleSwitcher && (
         <Suspense fallback={null}>

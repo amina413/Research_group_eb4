@@ -6,7 +6,7 @@ export class NotImplemented extends Error {
   }
 }
 
-export type AuthErrorCode = 'invalid_credentials' | 'email_taken'
+export type AuthErrorCode = 'invalid_credentials' | 'email_taken' | 'recovery_expired'
 
 /** Expected auth failures. The UI picks its message from `code`, never from `message`. */
 export class AuthError extends Error {
@@ -19,9 +19,9 @@ export class AuthError extends Error {
   }
 }
 
-export type ApplyErrorCode = 'study_not_recruiting' | 'already_enrolled'
+export type ApplyErrorCode = 'study_not_recruiting' | 'already_enrolled' | 'consent_required'
 
-/** Expected apply_to_study failures (R-R3, R-R4). The UI picks its message from `code`. */
+/** Expected apply_to_study failures (R-R3, R-R4, R-R8). The UI picks its message from `code`. */
 export class ApplyError extends Error {
   readonly code: ApplyErrorCode
 
@@ -67,6 +67,19 @@ export class TaskError extends Error {
   constructor(code: TaskErrorCode) {
     super(code)
     this.name = 'TaskError'
+    this.code = code
+  }
+}
+
+export type QuotaErrorCode = 'duplicate' | 'invalid_question'
+
+/** Expected study_quotas insert failures (unique answer per question; single_choice onboarding questions only). */
+export class QuotaError extends Error {
+  readonly code: QuotaErrorCode
+
+  constructor(code: QuotaErrorCode) {
+    super(code)
+    this.name = 'QuotaError'
     this.code = code
   }
 }

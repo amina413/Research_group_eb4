@@ -74,6 +74,9 @@ Spelling: British — `enrolment`, `enrolments` (one L). Do **not** mix with `en
 | `start_date` | `date` | yes | — | Required before publishing (R-M3) | Proposed |
 | `end_date` | `date` | yes | — | Required before publishing (R-M3) | Proposed |
 | `payment_threshold_percent` | `integer` | no | `0` | 0–100 in steps of 10. No reward below this completion % (R-M6). Locked once published (R-M7) | Proposed |
+| `contact_name` | `text` | yes | — | Public name on the landing page ("Run by …"). Entered by the researcher; not taken from `profiles` (R-X5) | Proposed |
+| `contact_email` | `text` | yes | — | Public contact email on the landing page and the "group full" message. Entered by the researcher | Proposed |
+| `recruitment_closed_at` | `timestamptz` | yes | — | Set by the backend when status leaves `recruiting`; read-only for FE | Proposed |
 | `created_at` | `timestamptz` | no | `now()` | | Proposed |
 | `updated_at` | `timestamptz` | no | `now()` | | Proposed |
 
@@ -116,6 +119,19 @@ Spelling: British — `enrolment`, `enrolments` (one L). Do **not** mix with `en
 | `options` | `jsonb` | yes | — | See shape A below | Proposed |
 | `is_required` | `boolean` | no | `true` | | Proposed |
 
+### 2.5a `study_quotas` — recruitment targets by onboarding answer
+
+| Column | Type | Null | Default | Notes | Status |
+|---|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK | Proposed |
+| `study_id` | `uuid` | no | — | FK → `studies.id` (cascade delete) | Proposed |
+| `question_id` | `uuid` | no | — | FK → `task_questions.id` (cascade delete). Must be a `single_choice` question on this study's `onboarding` task | Proposed |
+| `choice_value` | `text` | no | — | One of the question's `options.choices[].value` | Proposed |
+| `target_count` | `integer` | no | — | > 0. Approved participants wanted with this answer | Proposed |
+| `created_at` | `timestamptz` | no | `now()` | | Proposed |
+
+Unique: (`question_id`, `choice_value`). Researcher (own study) and admin can read/insert/delete (R-X3, R-X4). Quotas guide approval; they never block it (R-R9).
+
 ### 2.6 `enrolments` — a participant's place in a study
 
 | Column | Type | Null | Default | Notes | Status |
@@ -126,6 +142,7 @@ Spelling: British — `enrolment`, `enrolments` (one L). Do **not** mix with `en
 | `source_id` | `uuid` | yes | — | FK → `recruitment_sources.id`. How they found the study | Proposed |
 | `status` | `enrolment_status` | no | `'pending'` | | Proposed |
 | `applied_at` | `timestamptz` | no | `now()` | | Proposed |
+| `consented_at` | `timestamptz` | no | `now()` | When the participant agreed to the data-use statement on the onboarding form. Set by `apply_to_study` (R-R8) | Proposed |
 | `reviewed_at` | `timestamptz` | yes | — | | Proposed |
 | `reviewed_by` | `uuid` | yes | — | FK → `profiles.id` | Proposed |
 | `rejection_reason` | `text` | yes | — | | Proposed |
@@ -221,12 +238,12 @@ null
 
 | Function | Args | Returns | Who can call | Purpose | Status |
 |---|---|---|---|---|---|
-| `get_study_by_source_code` | `p_code text` | `{ study_id, title, description, eligibility_criteria, status, spots_left }` | anyone (anon) | Landing page for `/join/:code`. Never exposes researcher data | Proposed |
-| `apply_to_study` | `p_study_id uuid, p_source_code text, p_answers jsonb` | `enrolments` row | participant | Creates `pending` enrolment + onboarding response in one go. Fails if study not `recruiting` | Proposed |
+| `get_study_by_source_code` | `p_code text` | `{ study_id, title, description, eligibility_criteria, status, spots_left, contact_name, contact_email, max_reward_pence, includes_device, recruitment_closed_at }` | anyone (anon) | Landing page for `/join/:code`. Never exposes `profiles` data: the contact fields are the public ones the researcher typed on the study. `max_reward_pence` = sum of the study's `rewards.amount_pence`; `includes_device` = the 100% reward is `device` | Proposed |
+| `apply_to_study` | `p_study_id uuid, p_source_code text, p_answers jsonb, p_consent boolean` | `enrolments` row | participant | Creates `pending` enrolment (with `consented_at`) + onboarding response in one go. Fails if study not `recruiting`, or if `p_consent` is not `true` (R-R8) | Proposed |
 | `approve_enrolment` | `p_enrolment_id uuid` | `enrolments` row | researcher (own study), admin | Sets `approved`, bumps `approved_count`, sets study `full` at target, creates notification | Proposed |
 | `reject_enrolment` | `p_enrolment_id uuid, p_reason text` | `enrolments` row | researcher (own study), admin | Sets `rejected`, creates notification | Proposed |
 | `get_participation_summary` | `p_enrolment_id uuid` | see below | participant (own), researcher (own study), admin | Completion %, earnings and milestones for the dashboard | Proposed |
-| `get_study_stats` | `p_study_id uuid` | `{ applied, pending, approved, rejected, by_source: [{ label, code, count }] }` | researcher (own study), admin | Researcher dashboard + source tracking chart | Proposed |
+| `get_study_stats` | `p_study_id uuid` | `{ applied, pending, approved, rejected, by_source: [{ label, code, count }], quotas: [{ quota_id, question_id, prompt, choice_value, choice_label, target_count, approved_count }], rewards_owed_count, rewards_owed_pence }` | researcher (own study), admin | Researcher dashboard, source tracking chart, quota progress (approved enrolments whose onboarding answer equals `choice_value`) and rewards owed (`reward_claims` with status `unlocked`; `rewards_owed_pence` = sum of their `rewards.amount_pence`) | Proposed |
 | `evaluate_progress` | none | `void` | pg_cron only | Nightly job: unlocks `reward_claims` for milestones reached (R-M8), sends `reward_unlocked` and `falling_behind` notifications (R-M9) | Proposed |
 
 `get_participation_summary` returns (example: threshold 30%, £30 at 30% then £10 per step):
@@ -281,8 +298,10 @@ null
 |---|---|---|---|
 | `/` | public | Home / about | Proposed |
 | `/join/:code` | public | Study landing page (from QR / link) | Proposed |
-| `/login` | public | Sign in | Proposed |
+| `/login` | public | Sign in (keeps `?code=` so source is tracked for existing users) | Proposed |
 | `/register` | public | Sign up (keeps `?code=` so source is tracked) | Proposed |
+| `/forgot-password` | public | Ask for a password reset email (Supabase Auth `resetPasswordForEmail`, `redirectTo` = `${VITE_APP_URL}/reset-password`) | Proposed |
+| `/reset-password` | public | Set a new password from the reset email link (Supabase Auth `updateUser`) | Proposed |
 | `/onboarding/:studyId` | participant | Onboarding questionnaire | Proposed |
 | `/participant` | participant | Dashboard: progress %, milestones, earnings, today's tasks | Proposed |
 | `/participant/tasks/:taskId` | participant | Complete a task | Proposed |
@@ -321,3 +340,6 @@ QR codes encode: `${VITE_APP_URL}/join/${recruitment_sources.code}`.
 |---|---|---|---|
 | 2026-11-15 | Initial proposed contract | Mina (FE) | — pending backend review |
 | 2026-11-18 | Reward model: completion milestones replace the 80% streak, points and levels. Removed `streak_status` enum, `tasks.points`, `enrolments.total_points`, `rewards.level_required`, `rewards.requires_active_streak`, notification types `streak_grace` / `streak_broken`, RPC `evaluate_streaks`. Added `studies.payment_threshold_percent`, `rewards.completion_percent`, `rewards.amount_pence`, notification type `falling_behind`, RPC `evaluate_progress`. Renamed `tasks.counts_towards_streak` → `counts_towards_progress`. New `get_participation_summary` output. | Mina (FE) | — pending backend review |
+| 2026-12-07 | Consent and password reset: added `enrolments.consented_at`, `apply_to_study` arg `p_consent boolean` (must be `true`, rule R-R8), routes `/forgot-password` and `/reset-password` (Supabase Auth recovery flow, no new tables). `/login` documented as keeping `?code=` (already used by the frontend). | Mina (FE) | — pending backend review |
+| 2026-12-07 | Landing details and quotas: `studies.contact_name`, `contact_email`, `recruitment_closed_at`; `get_study_by_source_code` adds those plus `max_reward_pence` and `includes_device`; new table `study_quotas`; `get_study_stats` adds `quotas`; rule R-R9. | Mina (FE) | — pending backend review |
+| 2026-12-07 | Rewards owed: `get_study_stats` adds `rewards_owed_count` and `rewards_owed_pence` (unlocked, not yet issued claims) for the "Owed" column on researcher lists. | Mina (FE) | — pending backend review |

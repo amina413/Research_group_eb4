@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { EnrolmentStatus } from '@contract/database.types'
 import { currentProfileQueryKey, useCurrentProfile } from '@/features/auth/useCurrentProfile'
-import { enrolmentsQueryKey, useMyEnrolments } from '@/features/enrolments/useEnrolments'
+import { useMyEnrolments } from '@/features/enrolments/useEnrolments'
 import { MOCK_DEV_PASSWORD } from '@/mocks/accounts'
 import { setMockEnrolmentStatus } from '@/mocks/enrolments'
 import { MOCK_SESSIONS, setMockSession, type MockSession } from '@/mocks/session'
@@ -23,11 +23,12 @@ const LABELS: Record<MockSession, string> = {
 
 const DEV_STUDY = mockStudies[0] // Daily Mood & Sleep (recruiting)
 
-type EnrolmentChoice = EnrolmentStatus | 'none'
+type EnrolmentChoice = EnrolmentStatus | 'none' | 'approved_progress'
 const ENROLMENT_CHOICES: { value: EnrolmentChoice; label: string }[] = [
   { value: 'none', label: 'Not enrolled' },
   { value: 'pending', label: 'Pending' },
-  { value: 'approved', label: 'Approved' },
+  { value: 'approved', label: 'Approved (just now)' },
+  { value: 'approved_progress', label: 'Approved, with progress' },
   { value: 'rejected', label: 'Rejected' },
 ]
 
@@ -41,8 +42,9 @@ function EnrolmentSwitcher({ participantId }: { participantId: string }) {
   function change(value: string) {
     const next = ENROLMENT_CHOICES.find((c) => c.value === value)?.value
     if (!next) return
-    setMockEnrolmentStatus(participantId, DEV_STUDY.id, next === 'none' ? null : next)
-    void queryClient.invalidateQueries({ queryKey: enrolmentsQueryKey })
+    if (next === 'approved_progress') setMockEnrolmentStatus(participantId, DEV_STUDY.id, 'approved', { withProgress: true })
+    else setMockEnrolmentStatus(participantId, DEV_STUDY.id, next === 'none' ? null : next)
+    void queryClient.invalidateQueries()
   }
 
   return (

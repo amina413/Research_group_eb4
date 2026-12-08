@@ -61,6 +61,12 @@ export interface StudyRow {
   end_date: string | null;
   /** 0–100 in steps of 10. No reward below this completion % (R-M6). */
   payment_threshold_percent: number;
+  /** Public name shown on the landing page ("Run by …"). Entered by the researcher. */
+  contact_name: string | null;
+  /** Public contact email shown on the landing page. Entered by the researcher. */
+  contact_email: string | null;
+  /** Set by the backend when the study stops recruiting (full, active, completed, archived). */
+  recruitment_closed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -98,6 +104,16 @@ export interface TaskQuestionRow {
   is_required: boolean;
 }
 
+/** A recruitment target for one answer to an onboarding single_choice question (R-R9). */
+export interface StudyQuotaRow {
+  id: string;
+  study_id: string;
+  question_id: string;
+  choice_value: string;
+  target_count: number;
+  created_at: string;
+}
+
 export interface EnrolmentRow {
   id: string;
   study_id: string;
@@ -105,6 +121,8 @@ export interface EnrolmentRow {
   source_id: string | null;
   status: EnrolmentStatus;
   applied_at: string;
+  /** When the participant agreed to the data-use statement (R-R8). Set by apply_to_study. */
+  consented_at: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
   rejection_reason: string | null;
@@ -160,6 +178,13 @@ export interface StudyLandingInfo {
   eligibility_criteria: string | null;
   status: StudyStatus;
   spots_left: number;
+  contact_name: string | null;
+  contact_email: string | null;
+  /** Sum of rewards.amount_pence for the study (worked out by the backend, R-P5). */
+  max_reward_pence: number;
+  /** The 100% reward is `device`. */
+  includes_device: boolean;
+  recruitment_closed_at: string | null;
 }
 
 /** A milestone reward as returned by get_participation_summary. */
@@ -191,6 +216,22 @@ export interface StudyStats {
   approved: number;
   rejected: number;
   by_source: { label: string; code: string; count: number }[];
+  /** One row per study_quotas row, with approved enrolments whose onboarding answer matches (R-R9). */
+  quotas: QuotaProgress[];
+  /** reward_claims with status `unlocked` (reached but not yet handed over). */
+  rewards_owed_count: number;
+  /** Sum of rewards.amount_pence over those claims (worked out by the backend, R-P5). */
+  rewards_owed_pence: number;
+}
+
+export interface QuotaProgress {
+  quota_id: string;
+  question_id: string;
+  prompt: string;
+  choice_value: string;
+  choice_label: string;
+  target_count: number;
+  approved_count: number;
 }
 
 // ---------- Name maps (use these instead of string literals) ----------
@@ -200,6 +241,7 @@ export const TABLES = {
   recruitment_sources: 'recruitment_sources',
   tasks: 'tasks',
   task_questions: 'task_questions',
+  study_quotas: 'study_quotas',
   enrolments: 'enrolments',
   task_responses: 'task_responses',
   rewards: 'rewards',
@@ -231,6 +273,7 @@ type TableMap = {
   recruitment_sources: RecruitmentSourceRow;
   tasks: TaskRow;
   task_questions: TaskQuestionRow;
+  study_quotas: StudyQuotaRow;
   enrolments: EnrolmentRow;
   task_responses: TaskResponseRow;
   rewards: RewardRow;

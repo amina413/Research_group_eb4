@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { ROUTES } from '@contract/routes'
 import { enrolmentsTable } from '@/mocks/enrolments'
 import { recruitmentSourcesTable } from '@/mocks/recruitmentSources'
-import { notificationsTable } from '@/mocks/rewards'
+import { notificationsTable, rewardClaimsTable } from '@/mocks/rewards'
 import { studiesTable } from '@/mocks/studies'
+import { formatPence } from '@/lib/format'
+import { setMockSession } from '@/mocks/session'
+import { getStudyStats } from '@/services/mock'
 import { renderAt } from '@/test/renderRoute'
 
 const MOOD = '11111111-1111-1111-1111-111111111111'
@@ -24,6 +27,35 @@ describe('My studies /researcher (B1)', () => {
     expect(within(row).getByText('Recruiting')).toBeInTheDocument()
     expect(within(row).getByText('18 / 50')).toBeInTheDocument()
     expect(within(table).getAllByRole('row')).toHaveLength(5) // header + 4 studies
+  })
+
+  it('shows rewards owed per study from get_study_stats, linking to the Rewards tab', async () => {
+    setMockSession('researcher')
+    const { rewards_owed_count: count, rewards_owed_pence: pence } = await getStudyStats(MOOD)
+    expect(count).toBe(rewardClaimsTable.all().filter((c) => c.status === 'unlocked' && enrolmentsTable.all().find((e) => e.id === c.enrolment_id)?.study_id === MOOD).length)
+    expect(pence).toBeGreaterThan(0)
+
+    renderAt(ROUTES.researcher, 'researcher')
+    const table = await screen.findByRole('table')
+    const row = within(table).getByRole('link', { name: 'Daily Mood & Sleep Study' }).closest('tr') as HTMLElement
+    const owed = await within(row).findByRole('link', { name: `${formatPence(pence)} (${count} rewards)` })
+    expect(owed).toHaveAttribute('href', ROUTES.researcherStudyRewards(MOOD))
+    const draft = within(table).getByRole('link', { name: 'Hydration Diary (draft)' }).closest('tr') as HTMLElement
+    expect(within(draft).getByText('—')).toBeInTheDocument()
+  })
+
+  it('the Owed figure drops after a reward is marked issued', async () => {
+    renderAt(ROUTES.researcherStudyRewards(MOOD), 'researcher')
+    const user = userEvent.setup()
+    setMockSession('researcher')
+    const before = await getStudyStats(MOOD)
+    const [first] = await screen.findAllByRole('button', { name: /^Mark .* as issued$/ })
+    await user.click(first)
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mark issued' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const after = await getStudyStats(MOOD)
+    expect(after.rewards_owed_count).toBe(before.rewards_owed_count - 1)
+    expect(after.rewards_owed_pence).toBeLessThan(before.rewards_owed_pence)
   })
 
   it('filters by the Draft tab', async () => {
@@ -243,6 +275,7 @@ describe('Participants /researcher/studies/:studyId/participants (C5, C7)', () =
     await user.click(first)
     expect(await screen.findByRole('tab', { name: 'Pending (3)' })).toBeInTheDocument()
     expect(studiesTable.all().find((s) => s.id === MOOD)?.status).toBe('full')
+    expect(studiesTable.all().find((s) => s.id === MOOD)?.recruitment_closed_at).not.toBeNull()
     expect(await screen.findByText('Full')).toBeInTheDocument()
 
     const [next] = screen.getAllByRole('button', { name: /^Approve/ })

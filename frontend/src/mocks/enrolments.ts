@@ -52,6 +52,7 @@ function seedEnrolments(): EnrolmentRow[] {
         source_id: sources.length ? sources[n % sources.length].id : null,
         status: g.status,
         applied_at: g.applied_at,
+        consented_at: g.applied_at,
         reviewed_at: g.reviewed_at,
         reviewed_by: g.reviewed_at ? MOCK_RESEARCHER_ID : null,
         rejection_reason: g.status === 'rejected' ? 'Does not meet the eligibility criteria for this study.' : null,
@@ -125,6 +126,7 @@ export function createPendingEnrolment(input: {
     source_id: input.source_id,
     status: 'pending',
     applied_at: now.toISOString(),
+    consented_at: now.toISOString(),
     reviewed_at: null,
     reviewed_by: null,
     rejection_reason: null,
@@ -180,6 +182,7 @@ export function setMockEnrolmentStatus(
     source_id: null,
     status,
     applied_at: reviewed ? reviewedAt : now,
+    consented_at: reviewed ? reviewedAt : now,
     reviewed_at: reviewed ? reviewedAt : null,
     reviewed_by: reviewed ? MOCK_RESEARCHER_ID : null,
     rejection_reason: status === 'rejected' ? 'Mock rejection (dev switcher)' : null,
@@ -188,9 +191,11 @@ export function setMockEnrolmentStatus(
 
   if (options.withProgress && study && status === 'approved') {
     const yesterday = addDays(today(), -1);
+    const recent = addDays(today(), -3);
     const rand = seededRandom(7);
+    // ~90% done, but the last 3 days complete so the demo isn't "falling behind".
     const history = occurrencesFor(study, mockTasks, reviewedAt)
-      .filter((o) => o.due_date <= yesterday && rand() < 0.9)
+      .filter((o) => o.due_date <= yesterday && (o.period_end >= recent || rand() < 0.9))
       .map((o) => makeResponse(o.task_id, enrolment.id, o.due_date, sampleAnswers(mockTaskQuestions.filter((q) => q.task_id === o.task_id), rand)));
     taskResponsesTable.save([...listTaskResponses(), ...history]);
   }

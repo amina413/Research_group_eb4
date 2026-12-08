@@ -7,6 +7,8 @@ export const ROUTES = {
   join: (code: string) => `/join/${code}`,
   login: '/login',
   register: '/register',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
   onboarding: (studyId: string) => `/onboarding/${studyId}`,
 
   participant: '/participant',

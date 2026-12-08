@@ -18,8 +18,8 @@ Framer Motion.
 - Dev-only routes under /dev, registered only when import.meta.env.DEV is true,
   are exempt from the contract and must never be linked from app pages.
 - The `'*'` catch-all (not-found) route is allowed outside `ROUTES`.
-- Never calculate streak status, participation rate, points or levels in the UI.
-  Display what `get_participation_summary` returns (rule R-P5).
+- Never calculate completion %, earnings, unlocked milestones or behind-schedule
+  status in the UI. Display what `get_participation_summary` returns (rule R-P5).
 
 ## Data access pattern
 Components → hooks (TanStack Query) → `src/services/index.ts` → either
@@ -46,4 +46,4 @@ Components → hooks (TanStack Query) → `src/services/index.ts` → either
 
 ## Quality bar
 Mobile-first responsive, accessible (labels, focus states, contrast), no `any`,
-no TS or console errors. Streak in `grace` is shown greyed out (rule R-S4).
+no TS or console errors.

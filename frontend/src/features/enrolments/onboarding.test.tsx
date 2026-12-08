@@ -1,13 +1,22 @@
 import { screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '@contract/routes'
 import { getPendingSourceCode, setPendingSourceCode } from '@/features/auth/pendingSourceCode'
 import { MOCK_DEV_PASSWORD } from '@/mocks/accounts'
 import { listEnrolments, listTaskResponses, setMockEnrolmentStatus } from '@/mocks/enrolments'
 import { mockProfiles } from '@/mocks/profiles'
 import { mockRecruitmentSources } from '@/mocks/recruitmentSources'
+import { ApplyError } from '@/lib/errors'
+import { setMockSession } from '@/mocks/session'
+import { applyToStudy } from '@/services/mock'
 import { renderAt } from '@/test/renderRoute'
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-07T10:00:00Z'))
+})
+afterEach(() => vi.useRealTimers())
 
 const MOOD_STUDY = '11111111-1111-1111-1111-111111111111' // recruiting, every question type
 const FULL_STUDY = '44444444-4444-4444-4444-444444444444' // status 'full'
@@ -31,6 +40,8 @@ async function answerRequired(user: UserEvent) {
   await user.type(screen.getByRole('spinbutton', { name: 'Average hours of sleep a night' }), '7.5')
   await user.click(screen.getByRole('radio', { name: '3' }))
 }
+
+const consentBox = () => screen.getByRole('checkbox', { name: /I agree to my answers and study data being used/ })
 
 describe('onboarding questionnaire (C3)', () => {
   it('renders every question type with an accessible label', async () => {
@@ -77,6 +88,7 @@ describe('onboarding questionnaire (C3)', () => {
     expect(screen.getByRole('radiogroup', { name: 'How stressed do you feel day to day?' })).toHaveAccessibleDescription(
       '1 = Not at all, 5 = Extremely Choose a value',
     )
+    expect(consentBox()).toHaveAccessibleDescription('Tick the box to agree before you continue')
     // Optional questions have no error
     expect(screen.getByRole('textbox', { name: 'Occupation (optional)' })).not.toHaveAttribute('aria-invalid')
     expect(screen.getByRole('group', { name: 'Which wearables do you use? (optional)' })).not.toHaveAttribute('aria-invalid')
@@ -91,6 +103,7 @@ describe('onboarding questionnaire (C3)', () => {
 
     await answerRequired(user)
     await user.click(screen.getByRole('checkbox', { name: 'Smart ring' }))
+    await user.click(consentBox())
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await h1('Eligibility results')).toBeInTheDocument()
@@ -104,6 +117,7 @@ describe('onboarding questionnaire (C3)', () => {
       study_id: MOOD_STUDY,
       participant_id: PARTICIPANT,
       status: 'pending',
+      consented_at: '2026-12-07T10:00:00.000Z',
       source_id: mockRecruitmentSources.find((s) => s.code === 'LIBPOST1')?.id,
     })
     const responses = listTaskResponses().filter((r) => r.enrolment_id === enrolments[0].id)
@@ -122,6 +136,25 @@ describe('onboarding questionnaire (C3)', () => {
     expect(getPendingSourceCode()).toBeNull()
   })
 
+  it('will not apply without data-use consent (R-R8)', async () => {
+    renderAt(ROUTES.onboarding(MOOD_STUDY), 'participant')
+    const user = userEvent.setup()
+    await h1('Tell us about you')
+
+    await answerRequired(user)
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(consentBox()).toHaveAccessibleDescription('Tick the box to agree before you continue')
+    expect(consentBox()).toHaveFocus()
+    expect(listEnrolments().filter((e) => e.participant_id === PARTICIPANT)).toHaveLength(0)
+  })
+
+  it('the service refuses an application without consent (R-R8)', async () => {
+    setMockSession('participant')
+    await expect(applyToStudy({ p_study_id: MOOD_STUDY, p_source_code: null, p_answers: {}, p_consent: false })).rejects.toEqual(
+      new ApplyError('consent_required'),
+    )
+  })
+
   it('shows the group-full message when the study is not recruiting', async () => {
     setPendingSourceCode('GYMFULL1')
     const router = renderAt(ROUTES.onboarding(FULL_STUDY), 'participant')
@@ -129,6 +162,7 @@ describe('onboarding questionnaire (C3)', () => {
     await h1('Tell us about you')
 
     await choose(user, 'Age band', '25–34')
+    await user.click(consentBox())
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This group is currently full')

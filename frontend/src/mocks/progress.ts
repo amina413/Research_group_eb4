@@ -5,7 +5,9 @@
  */
 import type {
   EnrolmentRow,
+  Json,
   MilestoneReward,
+  QuotaProgress,
   ParticipationSummary,
   RewardRow,
   StudyRow,
@@ -18,7 +20,8 @@ import { recruitmentSourcesTable } from '@/mocks/recruitmentSources';
 import { notificationsTable, rewardClaimsTable, rewardsTable } from '@/mocks/rewards';
 import { occurrencesFor, type Occurrence } from '@/mocks/schedule';
 import { studiesTable } from '@/mocks/studies';
-import { tasksTable } from '@/mocks/tasks';
+import { studyQuotasTable } from '@/mocks/quotas';
+import { taskQuestionsTable, tasksTable } from '@/mocks/tasks';
 
 /** R-M9 window (R-G1: one place per side). */
 export const FALLING_BEHIND_DAYS = 3;
@@ -136,5 +139,58 @@ export function studyStats(studyId: string): StudyStats {
     approved: count('approved', 'completed'),
     rejected: count('rejected'),
     by_source: sources.map((s) => ({ label: s.label, code: s.code, count: enrolments.filter((e) => e.source_id === s.id).length })),
+    quotas: quotaProgress(studyId, enrolments),
+    ...rewardsOwed(enrolments),
   };
+}
+
+/** Unlocked (not yet issued) claims on this study's enrolments, and their total. */
+function rewardsOwed(enrolments: EnrolmentRow[]): Pick<StudyStats, 'rewards_owed_count' | 'rewards_owed_pence'> {
+  // Stand-in for evaluate_progress (R-M8): unlock claims for milestones already reached.
+  for (const e of enrolments) if (e.status === 'approved') participationSummary(e.id);
+  const ids = new Set(enrolments.map((e) => e.id));
+  const rewards = rewardsTable.all();
+  const owed = rewardClaimsTable.all().filter((c) => ids.has(c.enrolment_id) && c.status === 'unlocked');
+  return {
+    rewards_owed_count: owed.length,
+    rewards_owed_pence: owed.reduce((sum, c) => sum + (rewards.find((r) => r.id === c.reward_id)?.amount_pence ?? 0), 0),
+  };
+}
+
+/** R-R9: approved enrolments whose onboarding answer to the quota's question is the quota's choice. */
+function quotaProgress(studyId: string, enrolments: EnrolmentRow[]): QuotaProgress[] {
+  const approved = enrolments.filter((e) => e.status === 'approved' || e.status === 'completed');
+  const responses = taskResponsesTable.all();
+  const questions = taskQuestionsTable.all();
+  return studyQuotasTable
+    .all()
+    .filter((q) => q.study_id === studyId)
+    .flatMap((quota) => {
+      const question = questions.find((q) => q.id === quota.question_id);
+      if (!question) return [];
+      const answer = (e: EnrolmentRow) => {
+        const a = responses.find((r) => r.enrolment_id === e.id && r.task_id === question.task_id)?.answers;
+        return typeof a === 'object' && a !== null && !Array.isArray(a) ? a[question.id] : undefined;
+      };
+      return [
+        {
+          quota_id: quota.id,
+          question_id: question.id,
+          prompt: question.prompt,
+          choice_value: quota.choice_value,
+          choice_label: choiceLabel(question.options, quota.choice_value),
+          target_count: quota.target_count,
+          approved_count: approved.filter((e) => answer(e) === quota.choice_value).length,
+        },
+      ];
+    })
+    .sort((a, b) => a.prompt.localeCompare(b.prompt));
+}
+
+function choiceLabel(options: Json | null, value: string): string {
+  const choices = typeof options === 'object' && options !== null && !Array.isArray(options) ? options.choices : undefined;
+  const found = Array.isArray(choices)
+    ? choices.find((c) => typeof c === 'object' && c !== null && !Array.isArray(c) && c.value === value)
+    : undefined;
+  return found && typeof found === 'object' && !Array.isArray(found) && typeof found.label === 'string' ? found.label : value;
 }

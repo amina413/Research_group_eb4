@@ -7,6 +7,7 @@ import type {
   RecruitmentSourceRow,
   RewardRow,
   StudyLandingInfo,
+  StudyQuotaRow,
   StudyRow,
   StudyStats,
   TaskResponseRow,
@@ -22,6 +23,7 @@ import type {
   OnboardingQuestionnaire,
   ParticipantTask,
   ProfileInput,
+  QuotaInput,
   RewardClaimView,
   RewardsInput,
   SignInInput,
@@ -47,6 +49,18 @@ export async function signUp(_input: SignUpInput): Promise<ProfileRow> {
 /** A2. Waits on backend auth. */
 export async function signIn(_input: SignInInput): Promise<ProfileRow> {
   throw new NotImplemented('signIn');
+}
+
+export async function requestPasswordReset(_email: string): Promise<void> {
+  throw new NotImplemented('requestPasswordReset');
+}
+
+export async function hasPasswordRecovery(): Promise<boolean> {
+  throw new NotImplemented('hasPasswordRecovery');
+}
+
+export async function updatePassword(_password: string): Promise<ProfileRow> {
+  throw new NotImplemented('updatePassword');
 }
 
 /** A2. Waits on backend auth. */
@@ -112,6 +126,14 @@ export async function createRecruitmentSource(_studyId: string, _label: string):
 }
 
 /** C6. RPC.get_study_stats. Waits on backend. */
+export async function createStudyQuota(_studyId: string, _input: QuotaInput): Promise<StudyQuotaRow> {
+  throw new NotImplemented('createStudyQuota');
+}
+
+export async function deleteStudyQuota(_quotaId: string): Promise<void> {
+  throw new NotImplemented('deleteStudyQuota');
+}
+
 export async function getStudyStats(_studyId: string): Promise<StudyStats> {
   throw new NotImplemented('getStudyStats');
 }

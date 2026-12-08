@@ -32,6 +32,8 @@ const studySchema = z
     start_date: z.string(),
     end_date: z.string(),
     payment_threshold_percent: z.string(),
+    contact_name: z.string().max(200, 'Keep the name under 200 characters'),
+    contact_email: z.string().trim().refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email address, like name@example.ac.uk'),
   })
   .refine((v) => !v.start_date || !v.end_date || v.end_date > v.start_date, {
     path: ['end_date'],
@@ -49,6 +51,8 @@ function toValues(study?: StudyRow): StudyFormValues {
     start_date: study?.start_date ?? '',
     end_date: study?.end_date ?? '',
     payment_threshold_percent: String(study?.payment_threshold_percent ?? 0),
+    contact_name: study?.contact_name ?? '',
+    contact_email: study?.contact_email ?? '',
   }
 }
 
@@ -62,6 +66,8 @@ function toInput(v: StudyFormValues): StudyInput {
     start_date: orNull(v.start_date),
     end_date: orNull(v.end_date),
     payment_threshold_percent: Number(v.payment_threshold_percent),
+    contact_name: orNull(v.contact_name),
+    contact_email: orNull(v.contact_email),
   }
 }
 
@@ -166,6 +172,17 @@ export function StudyForm({ study, submitLabel, pendingLabel, isPending, onSubmi
         <div className="grid gap-6 sm:grid-cols-2">
           <TextField id="study-start" label="Start date" type="date" error={errors.start_date?.message} {...register('start_date')} />
           <TextField id="study-end" label="End date" type="date" error={errors.end_date?.message} {...register('end_date')} />
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 font-semibold">Public contact (optional)</legend>
+        <p className="text-helper text-muted-foreground">
+          Shown on the study page so people know who runs it and how to ask questions. Your account details are never shown.
+        </p>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <TextField id="study-contact-name" label="Name" placeholder="e.g. Dr A. Smith, School of Psychology" error={errors.contact_name?.message} {...register('contact_name')} />
+          <TextField id="study-contact-email" label="Email" type="email" error={errors.contact_email?.message} {...register('contact_email')} />
         </div>
       </fieldset>
 

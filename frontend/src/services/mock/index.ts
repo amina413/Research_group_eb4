@@ -10,6 +10,7 @@ import type {
   RecruitmentSourceRow,
   RewardRow,
   StudyLandingInfo,
+  StudyQuotaRow,
   StudyRow,
   StudyStats,
   TaskQuestionRow,
@@ -18,11 +19,12 @@ import type {
   UserRole,
 } from '@contract/database.types';
 import { ROUTES } from '@contract/routes';
-import { ApplyError, AuthError, ReviewError, StudyError, TaskError } from '@/lib/errors';
-import { createAccount, deleteAccount, editProfile, findAccountByEmail, findProfileById, listProfiles as allProfiles } from '@/mocks/accounts';
+import { ApplyError, AuthError, QuotaError, ReviewError, StudyError, TaskError } from '@/lib/errors';
+import { createAccount, deleteAccount, editProfile, findAccountByEmail, findProfileById, listProfiles as allProfiles, recoveringProfileId, setAccountPassword, startPasswordRecovery } from '@/mocks/accounts';
 import { today } from '@/mocks/dates';
 import { addTaskResponse, createPendingEnrolment, enrolmentsFor, enrolmentsTable, taskResponsesTable } from '@/mocks/enrolments';
 import { participationSummary, scheduleFor, isDone, studyStats } from '@/mocks/progress';
+import { studyQuotasTable } from '@/mocks/quotas';
 import { recruitmentSourcesTable } from '@/mocks/recruitmentSources';
 import { notificationsTable, rewardClaimsTable, rewardsTable } from '@/mocks/rewards';
 import { getMockUserId, setMockUserId } from '@/mocks/session';
@@ -35,6 +37,7 @@ import type {
   OnboardingQuestionnaire,
   ParticipantTask,
   ProfileInput,
+  QuotaInput,
   RewardClaimView,
   RewardsInput,
   SignInInput,
@@ -119,6 +122,34 @@ export async function signOut(): Promise<void> {
   setMockUserId(null);
 }
 
+/**
+ * A7 — Supabase `resetPasswordForEmail` with `redirectTo` = /reset-password.
+ * Always succeeds, so the page never reveals whether an email has an account.
+ * The mock has no email: the "link" is opened by visiting /reset-password.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await delay();
+  const account = findAccountByEmail(email);
+  if (account) startPasswordRecovery(account.profile.id);
+}
+
+/** A7 — true when the page was opened from a valid reset link (Supabase: a recovery session). */
+export async function hasPasswordRecovery(): Promise<boolean> {
+  await delay(100);
+  return recoveringProfileId() !== null;
+}
+
+/** A7 — Supabase `updateUser({ password })`. Signs the user in, as Supabase does. */
+export async function updatePassword(password: string): Promise<ProfileRow> {
+  await delay();
+  const id = recoveringProfileId();
+  const profile = id ? findProfileById(id) : undefined;
+  if (!id || !profile) throw new AuthError('recovery_expired');
+  setAccountPassword(id, password);
+  setMockUserId(id);
+  return profile;
+}
+
 // ---------- Recruitment (C1–C4) ----------
 
 /** get_study_by_source_code — never exposes researcher data (R-X5). */
@@ -127,6 +158,7 @@ export async function getStudyBySourceCode(code: string): Promise<StudyLandingIn
   const source = recruitmentSourcesTable.all().find((s) => s.code === code);
   const study = source && studiesTable.all().find((s) => s.id === source.study_id);
   if (!study) return null;
+  const rewards = rewardsTable.all().filter((r) => r.study_id === study.id);
   return {
     study_id: study.id,
     title: study.title,
@@ -134,6 +166,11 @@ export async function getStudyBySourceCode(code: string): Promise<StudyLandingIn
     eligibility_criteria: study.eligibility_criteria,
     status: study.status,
     spots_left: Math.max(0, study.target_participants - study.approved_count),
+    contact_name: study.contact_name,
+    contact_email: study.contact_email,
+    max_reward_pence: rewards.reduce((sum, r) => sum + (r.amount_pence ?? 0), 0),
+    includes_device: rewards.some((r) => r.reward_type === 'device'),
+    recruitment_closed_at: study.recruitment_closed_at,
   };
 }
 
@@ -150,6 +187,7 @@ export async function applyToStudy(input: ApplyToStudyInput): Promise<EnrolmentR
   const participantId = getMockUserId();
   if (!participantId) throw new Error('Not signed in');
 
+  if (input.p_consent !== true) throw new ApplyError('consent_required'); // R-R8
   const study = studiesTable.all().find((s) => s.id === input.p_study_id);
   if (study?.status !== 'recruiting') throw new ApplyError('study_not_recruiting'); // R-R3
   if (enrolmentsFor(participantId).some((e) => e.study_id === study.id)) throw new ApplyError('already_enrolled'); // R-R4
@@ -200,7 +238,7 @@ export async function createStudy(input: StudyInput): Promise<StudyRow> {
   await delay();
   const me = requireUser();
   const now = new Date().toISOString();
-  const study: StudyRow = { id: crypto.randomUUID(), researcher_id: me.id, ...input, approved_count: 0, status: 'draft', created_at: now, updated_at: now };
+  const study: StudyRow = { id: crypto.randomUUID(), researcher_id: me.id, ...input, approved_count: 0, status: 'draft', recruitment_closed_at: null, created_at: now, updated_at: now };
   studiesTable.upsert(study);
   recruitmentSourcesTable.upsert({ id: crypto.randomUUID(), study_id: study.id, label: 'Default link', code: newSourceCode(), is_default: true, created_at: now });
   const onboarding: TaskRow = {
@@ -267,6 +305,37 @@ export async function createRecruitmentSource(studyId: string, label: string): P
     is_default: false,
     created_at: new Date().toISOString(),
   });
+}
+
+// ---------- Quotas (C6, R-R9) ----------
+
+/** RLS stand-in (R-X3, R-X4): the study's researcher or an admin. */
+function manageableStudy(studyId: string): StudyRow {
+  const me = requireUser();
+  const study = findStudy(studyId);
+  if (me.role !== 'admin' && study.researcher_id !== me.id) throw new StudyError('not_found');
+  return study;
+}
+
+/** Insert into study_quotas. Only single_choice questions on the study's onboarding task; one quota per answer. */
+export async function createStudyQuota(studyId: string, input: QuotaInput): Promise<StudyQuotaRow> {
+  await delay();
+  manageableStudy(studyId);
+  const onboarding = tasksTable.all().find((t) => t.study_id === studyId && t.task_type === 'onboarding');
+  const question = taskQuestionsTable.all().find((q) => q.id === input.question_id);
+  if (!onboarding || question?.task_id !== onboarding.id || question.question_type !== 'single_choice') throw new QuotaError('invalid_question');
+  if (!Number.isInteger(input.target_count) || input.target_count < 1) throw new QuotaError('invalid_question');
+  if (studyQuotasTable.all().some((q) => q.question_id === input.question_id && q.choice_value === input.choice_value)) throw new QuotaError('duplicate');
+  return studyQuotasTable.upsert({ id: crypto.randomUUID(), study_id: studyId, ...input, created_at: new Date().toISOString() });
+}
+
+/** Delete from study_quotas. */
+export async function deleteStudyQuota(quotaId: string): Promise<void> {
+  await delay();
+  const quota = studyQuotasTable.all().find((q) => q.id === quotaId);
+  if (!quota) return;
+  manageableStudy(quota.study_id);
+  studyQuotasTable.save(studyQuotasTable.all().filter((q) => q.id !== quotaId));
 }
 
 /** C6 — get_study_stats. */
@@ -342,7 +411,13 @@ export async function approveEnrolment(enrolmentId: string): Promise<EnrolmentRo
   enrolmentsTable.upsert(approved);
   const approvedCount = study.approved_count + 1;
   const full = approvedCount >= study.target_participants;
-  studiesTable.upsert({ ...study, approved_count: approvedCount, status: full ? 'full' : study.status, updated_at: now });
+  studiesTable.upsert({
+    ...study,
+    approved_count: approvedCount,
+    status: full ? 'full' : study.status,
+    recruitment_closed_at: full ? now : study.recruitment_closed_at,
+    updated_at: now,
+  });
 
   notify(enrolment.participant_id, 'enrolment_approved', `You're in: ${study.title}`, 'Your first tasks are on your dashboard.', ROUTES.participant);
   if (full) notify(study.researcher_id, 'study_full', `${study.title} is full`, 'Recruitment closed automatically at the target.', ROUTES.researcherStudy(study.id));

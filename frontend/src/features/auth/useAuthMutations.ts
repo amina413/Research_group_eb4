@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { services } from '@/services'
 import type { SignInInput, SignUpInput } from '@/services/types'
 import { setPendingSourceCode } from './pendingSourceCode'
@@ -41,5 +41,24 @@ export function useSignOut() {
   return useMutation({
     mutationFn: () => services.signOut(),
     onSuccess: () => queryClient.setQueryData(currentProfileQueryKey, null),
+  })
+}
+
+/** A7 — send a reset email. Succeeds whether or not the email has an account. */
+export function useRequestPasswordReset() {
+  return useMutation({ mutationFn: (email: string) => services.requestPasswordReset(email) })
+}
+
+/** A7 — was /reset-password opened from a valid reset link? */
+export function usePasswordRecovery() {
+  return useQuery({ queryKey: ['auth', 'passwordRecovery'], queryFn: () => services.hasPasswordRecovery(), staleTime: Infinity, gcTime: 0 })
+}
+
+/** A7 — set the new password; the user is then signed in. */
+export function useUpdatePassword() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (password: string) => services.updatePassword(password),
+    onSuccess: (profile) => queryClient.setQueryData(currentProfileQueryKey, profile),
   })
 }
