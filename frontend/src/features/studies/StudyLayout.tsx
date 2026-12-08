@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
 import { cn } from '@/lib/utils'
+import { SetupNav, SetupSteps, type SetupStep } from './SetupSteps'
 import { useStudy } from './useStudies'
 
 function StudyNav({ studyId }: { studyId: string }) {
@@ -48,10 +49,12 @@ interface StudyLayoutProps {
   section: string
   /** Buttons shown next to the title. */
   actions?: (study: StudyRow) => React.ReactNode
+  /** This page's step in the set-up flow; drafts then show the steps instead of the tabs. */
+  setupStep?: SetupStep
   children: (study: StudyRow) => React.ReactNode
 }
 
-export function StudyLayout({ section, actions, children }: StudyLayoutProps) {
+export function StudyLayout({ section, actions, setupStep, children }: StudyLayoutProps) {
   const { studyId = '' } = useParams()
   const { data: profile } = useCurrentProfile()
   const { data: study, isPending, isError, refetch } = useStudy(studyId)
@@ -74,6 +77,8 @@ export function StudyLayout({ section, actions, children }: StudyLayoutProps) {
     )
   }
 
+  const settingUp = study.status === 'draft' && setupStep !== undefined
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
@@ -90,9 +95,10 @@ export function StudyLayout({ section, actions, children }: StudyLayoutProps) {
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions(study)}</div>}
         </header>
-        <StudyNav studyId={study.id} />
+        {settingUp ? <SetupSteps studyId={study.id} current={setupStep} /> : <StudyNav studyId={study.id} />}
       </div>
       {children(study)}
+      {settingUp && setupStep < 4 && <SetupNav studyId={study.id} current={setupStep} />}
     </div>
   )
 }

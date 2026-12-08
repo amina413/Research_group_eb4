@@ -85,6 +85,12 @@ export interface StudyResponses {
 }
 
 /** D1 — a progress task open today for the participant. */
+/** D1 — one of the participant's own task_responses, with its task's title. */
+export interface RecentCheckIn {
+  response: TaskResponseRow
+  task_title: string
+}
+
 export interface TodayTask {
   task: TaskRow
   /** task_responses.due_date for the current period. */

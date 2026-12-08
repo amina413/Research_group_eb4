@@ -13,12 +13,14 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { WithdrawFromStudy } from '@/features/enrolments/WithdrawFromStudy'
 import { NotificationList } from '@/features/notifications/NotificationList'
 import { JoinByCode } from '@/features/progress/JoinByCode'
 import { useMilestoneCelebration } from '@/features/progress/useMilestoneCelebration'
-import { latestEnrolment, useCurrentEnrolment, useParticipationSummary, useTodayTasks } from '@/features/progress/useParticipation'
+import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
+import { latestEnrolment, useCurrentEnrolment, useParticipationSummary, useRecentCheckIns, useTodayTasks } from '@/features/progress/useParticipation'
 import { useStudy } from '@/features/studies/useStudies'
-import { formatPence } from '@/lib/format'
+import { formatDate, formatPence } from '@/lib/format'
 
 const FREQUENCY: Record<string, string> = { daily: 'Daily', weekly: 'This week', once: 'One-off' }
 
@@ -28,7 +30,16 @@ function NotInAStudy({ latest }: { latest: EnrolmentRow | undefined }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {rejected ? (
+      {latest?.status === 'withdrawn' ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3">
+            <StatusBadge status="withdrawn">Withdrawn</StatusBadge>
+            <h2 className="text-subsection font-semibold">{study ? `You've left ${study.title}` : "You've left your study"}</h2>
+            {latest.withdrawn_at && <p className="text-muted-foreground">You withdrew on {formatDate(latest.withdrawn_at)}.</p>}
+            <p className="text-muted-foreground">Any rewards you earned before leaving will still be given to you. You're welcome to join another study.</p>
+          </CardContent>
+        </Card>
+      ) : rejected ? (
         <Card>
           <CardContent className="flex flex-col items-start gap-3">
             <StatusBadge status="rejected">Not successful</StatusBadge>
@@ -128,6 +139,38 @@ function TodaysTasks({ enrolmentId }: { enrolmentId: string }) {
   )
 }
 
+/** Figma "Recent check-ins": the latest responses with their date. */
+function RecentCheckIns({ enrolmentId }: { enrolmentId: string }) {
+  const { data, isPending, isError, refetch } = useRecentCheckIns(enrolmentId)
+  return (
+    <section aria-labelledby="recent-title" className="flex flex-col gap-4">
+      <h2 id="recent-title" className="text-section font-semibold">
+        Recent check-ins
+      </h2>
+      {isPending && <Loading label="Loading your check-ins…" />}
+      {isError && <LoadError message="We couldn't load your check-ins." onRetry={() => void refetch()} />}
+      {data && data.length === 0 && <p className="text-muted-foreground">No check-ins yet. Your first one will show here.</p>}
+      {data && data.length > 0 && (
+        <Card className="py-0">
+          <CardContent className="px-0">
+            <ul>
+              {data.map(({ response, task_title }) => (
+                <li key={response.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-3 last:border-b-0">
+                  <span className="flex flex-col">
+                    <span className="font-semibold">{formatDate(response.due_date)}</span>
+                    <span className="text-muted-foreground">{task_title}</span>
+                  </span>
+                  <StatusBadge status="approved">Done</StatusBadge>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </section>
+  )
+}
+
 function StudyDashboard({ enrolment }: { enrolment: EnrolmentRow }) {
   const { data: study } = useStudy(enrolment.study_id)
   const { data: summary, isPending, isError, refetch } = useParticipationSummary(enrolment.id)
@@ -149,6 +192,12 @@ function StudyDashboard({ enrolment }: { enrolment: EnrolmentRow }) {
       {isError && <LoadError message="We couldn't load your progress." onRetry={() => void refetch()} />}
       {summary && (
         <>
+          {summary.completed_count === 0 && (
+            <Alert variant="success">
+              <AlertTitle>{study ? `Welcome to the ${study.title}` : 'Welcome to your study'}</AlertTitle>
+              <AlertDescription>You've been approved. Your first check-in is ready below.</AlertDescription>
+            </Alert>
+          )}
           {summary.is_behind_schedule && (
             <Alert variant="warning">
               <AlertTitle>You've missed some tasks</AlertTitle>
@@ -175,18 +224,31 @@ function StudyDashboard({ enrolment }: { enrolment: EnrolmentRow }) {
       )}
 
       <TodaysTasks enrolmentId={enrolment.id} />
+      <RecentCheckIns enrolmentId={enrolment.id} />
+
+      <section aria-labelledby="leave-title" className="flex flex-col items-start gap-3 border-t border-border pt-6">
+        <h2 id="leave-title" className="text-subsection font-semibold">
+          Leaving the study
+        </h2>
+        <p className="text-muted-foreground">You can withdraw at any time. Taking part is your choice.</p>
+        <WithdrawFromStudy enrolmentId={enrolment.id} stage="approved" studyTitle={study?.title} earnedPence={summary?.earned_pence} />
+      </section>
     </div>
   )
 }
 
 export default function ParticipantDashboardPage() {
   const { data: enrolments, enrolment, isPending, isError, refetch } = useCurrentEnrolment()
+  const { data: profile } = useCurrentProfile()
 
   return (
     <section aria-labelledby="dashboard-title" className="flex flex-col gap-6">
-      <h1 id="dashboard-title" className="text-hero font-semibold">
-        My dashboard
-      </h1>
+      <div className="flex flex-col gap-1">
+        {profile && <p className="font-semibold text-muted-foreground">Welcome back, {profile.full_name}</p>}
+        <h1 id="dashboard-title" className="text-hero font-semibold">
+          My dashboard
+        </h1>
+      </div>
       {isPending && <Loading />}
       {isError && <LoadError onRetry={() => void refetch()} />}
       {enrolments && (enrolment ? <StudyDashboard enrolment={enrolment} /> : <NotInAStudy latest={latestEnrolment(enrolments)} />)}

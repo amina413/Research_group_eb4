@@ -58,6 +58,19 @@ export class ReviewError extends Error {
   }
 }
 
+export type WithdrawErrorCode = 'not_active'
+
+/** Expected withdraw_enrolment failure: only pending or approved enrolments can be withdrawn (R-R10). */
+export class WithdrawError extends Error {
+  readonly code: WithdrawErrorCode
+
+  constructor(code: WithdrawErrorCode) {
+    super(code)
+    this.name = 'WithdrawError'
+    this.code = code
+  }
+}
+
 export type TaskErrorCode = 'already_submitted' | 'not_open'
 
 /** Expected task response failures (unique task_id + enrolment_id + due_date). */

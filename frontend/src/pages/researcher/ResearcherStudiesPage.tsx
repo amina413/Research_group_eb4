@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
 import { useMyStudies, useStudiesStats } from '@/features/studies/useStudies'
 import { formatDate, formatPence } from '@/lib/format'
 
@@ -86,10 +87,14 @@ function StudiesTable({ studies }: { studies: StudyRow[] }) {
 export default function ResearcherStudiesPage() {
   const { data: studies, isPending, isError, refetch } = useMyStudies()
   const [filter, setFilter] = useState<Filter>('all')
+  const { data: profile } = useCurrentProfile()
 
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <h1 className="text-hero font-semibold">My studies</h1>
+      <div className="flex flex-col gap-1">
+        {profile && <p className="font-semibold text-muted-foreground">Welcome back, {profile.full_name}</p>}
+        <h1 className="text-hero font-semibold">My studies</h1>
+      </div>
       <Button asChild>
         <Link to={ROUTES.researcherNewStudy}>Set up a study</Link>
       </Button>

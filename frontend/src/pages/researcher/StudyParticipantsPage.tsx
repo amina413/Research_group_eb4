@@ -26,14 +26,14 @@ const TABS: { value: EnrolmentStatus | 'all'; label: string }[] = [
 ]
 
 /** Read-only quota progress next to the review list (R-R9). */
-function QuotaSummary({ studyId }: { studyId: string }) {
+function QuotaSummary({ studyId, maxParticipants }: { studyId: string; maxParticipants: number }) {
   const { data } = useStudyStats(studyId)
   if (!data || data.quotas.length === 0) return null
   return (
     <details className="rounded-md bg-card p-4 ring-1 ring-border">
       <summary className="cursor-pointer font-semibold">Quota progress</summary>
       <div className="mt-4">
-        <QuotaList quotas={data.quotas} />
+        <QuotaList quotas={data.quotas} maxParticipants={maxParticipants} />
       </div>
     </details>
   )
@@ -103,7 +103,7 @@ function Participants({ study }: { study: StudyRow }) {
         {study.approved_count} of {study.target_participants} places filled. Recruitment closes automatically at the target.
       </p>
 
-      <QuotaSummary studyId={study.id} />
+      <QuotaSummary studyId={study.id} maxParticipants={study.target_participants} />
 
       {applicants.length === 0 ? (
         <EmptyState message="Nobody has applied yet. Share the QR code from the overview to start recruiting." />

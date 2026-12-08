@@ -6,9 +6,9 @@ import { enrolmentsTable } from '@/mocks/enrolments'
 import { recruitmentSourcesTable } from '@/mocks/recruitmentSources'
 import { notificationsTable, rewardClaimsTable } from '@/mocks/rewards'
 import { studiesTable } from '@/mocks/studies'
-import { formatPence } from '@/lib/format'
+import { applicantLabel, formatPence } from '@/lib/format'
 import { setMockSession } from '@/mocks/session'
-import { getStudyStats } from '@/services/mock'
+import { getParticipationSummary, getStudyStats } from '@/services/mock'
 import { renderAt } from '@/test/renderRoute'
 
 const MOOD = '11111111-1111-1111-1111-111111111111'
@@ -16,6 +16,11 @@ const DRAFT = '66666666-6666-6666-6666-666666666666'
 const h1 = (name: string) => screen.findByRole('heading', { level: 1, name })
 
 describe('My studies /researcher (B1)', () => {
+  it('greets the researcher by name', async () => {
+    renderAt(ROUTES.researcher, 'researcher')
+    expect(await screen.findByText('Welcome back, Rae Researcher')).toBeInTheDocument()
+  })
+
   it('lists the researcher’s studies with status and recruitment', async () => {
     renderAt(ROUTES.researcher, 'researcher')
     expect(await h1('My studies')).toBeInTheDocument()
@@ -86,7 +91,7 @@ describe('Set up a study /researcher/studies/new (B1)', () => {
     await user.type(screen.getByLabelText('Target number of participants'), '0')
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2027-03-01' } })
     fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2027-02-01' } })
-    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }))
 
     expect(await screen.findByText('3 things to fix before submission')).toBeInTheDocument()
     expect(screen.getByLabelText('Study title')).toHaveAccessibleDescription('Enter a study title')
@@ -96,27 +101,56 @@ describe('Set up a study /researcher/studies/new (B1)', () => {
     expect(screen.getByLabelText('End date')).toHaveAccessibleDescription('The end date must be after the start date')
   })
 
-  it('saves a draft with a default QR source and opens its overview', async () => {
+  it('saves a draft with a default QR source and goes on to step 2 of the set-up', async () => {
     const router = renderAt(ROUTES.researcherNewStudy, 'researcher')
     const user = userEvent.setup()
     await h1('Set up a study')
+    const steps = screen.getByRole('navigation', { name: 'Study set-up steps' })
+    expect(within(steps).getByText('Study details').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
 
     await user.type(screen.getByLabelText('Study title'), 'Screen Time Study')
     await user.type(screen.getByLabelText('Target number of participants'), '25')
-    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }))
 
     expect(await h1('Screen Time Study')).toBeInTheDocument()
     expect(screen.getByText('Draft')).toBeInTheDocument()
-    expect(screen.getByText('This study is a draft')).toBeInTheDocument()
-
     const study = studiesTable.all().find((s) => s.title === 'Screen Time Study')
     expect(study).toMatchObject({ status: 'draft', target_participants: 25, approved_count: 0, start_date: null })
-    expect(router.state.location.pathname).toBe(ROUTES.researcherStudy(study?.id ?? ''))
+    expect(router.state.location.pathname).toBe(ROUTES.researcherStudyTasks(study?.id ?? ''))
+    const step2 = within(screen.getByRole('navigation', { name: 'Study set-up steps' }))
+    expect(step2.getByText('Questions and eligibility').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
+    expect(step2.getByRole('link', { name: /Study details.*\(done\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Next: Rewards' })).toHaveAttribute('href', ROUTES.researcherStudyRewards(study?.id ?? ''))
 
     const [source] = recruitmentSourcesTable.all().filter((s) => s.study_id === study?.id)
     expect(source).toMatchObject({ label: 'Default link', is_default: true })
     expect(source.code).toMatch(/^[A-Z0-9]{8}$/)
-    expect(await screen.findByRole('img', { name: new RegExp(`QR code for Default link: .*/join/${source.code}$`) })).toBeInTheDocument()
+  })
+
+  it('walks the set-up steps with Next and Back, and step 1 reopens the details', async () => {
+    const router = renderAt(ROUTES.researcherStudyTasks(DRAFT), 'researcher')
+    const user = userEvent.setup()
+    await h1('Hydration Diary (draft)')
+    expect(screen.queryByRole('navigation', { name: 'Study sections' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Next: Rewards' }))
+    expect(await screen.findByRole('heading', { name: 'Milestone rewards' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Next: Review and publish' }))
+    expect(await screen.findByRole('heading', { name: 'Review and publish' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(ROUTES.researcherStudy(DRAFT))
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Study set-up steps' })).getByRole('link', { name: /Study details/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit study details' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('the review lists what is missing before publishing', async () => {
+    renderAt(ROUTES.researcherStudy(DRAFT), 'researcher')
+    const review = (await screen.findByRole('heading', { name: 'Review and publish' })).closest('section') as HTMLElement
+    expect(within(review).getByText('Add a start date and an end date')).toBeInTheDocument()
+    expect(within(review).getByRole('link', { name: 'Change rewards' })).toHaveAttribute('href', ROUTES.researcherStudyRewards(DRAFT))
+    expect(within(review).getByRole('link', { name: 'Change quotas' })).toHaveAttribute('href', ROUTES.researcherStudyTasks(DRAFT))
   })
 })
 
@@ -141,6 +175,25 @@ describe('Study overview /researcher/studies/:studyId (B2, B3, C6)', () => {
     expect(screen.getByRole('img', { name: /QR code for Instagram: .*\/join\/INSTAMS1$/ })).toBeInTheDocument()
   })
 
+  it('shows total owed and each participant\'s progress from get_participation_summary (R-P5)', async () => {
+    setMockSession('researcher')
+    const stats = await getStudyStats(MOOD)
+    renderAt(ROUTES.researcherStudy(MOOD), 'researcher')
+    await h1('Daily Mood & Sleep Study')
+    const owed = (await screen.findByText('Total owed')).parentElement as HTMLElement
+    expect(within(owed).getByRole('link', { name: formatPence(stats.rewards_owed_pence) })).toHaveAttribute('href', ROUTES.researcherStudyRewards(MOOD))
+
+    const section = screen.getByRole('heading', { name: 'Participant progress' }).closest('section') as HTMLElement
+    const approved = enrolmentsTable.all().filter((e) => e.study_id === MOOD && (e.status === 'approved' || e.status === 'completed'))
+    const rows = await within(section).findAllByRole('row')
+    expect(rows).toHaveLength(approved.length + 1)
+    const first = approved.sort((a, b) => b.applied_at.localeCompare(a.applied_at))[0]
+    const summary = await getParticipationSummary(first.id)
+    const row = within(section).getByText(applicantLabel(first.id)).closest('tr') as HTMLElement
+    expect(await within(row).findByText(`${summary.completion_percent}%`, { exact: false })).toBeInTheDocument()
+    expect(within(row).getByText(formatPence(summary.earned_pence))).toBeInTheDocument()
+  })
+
   it('adds a recruitment source with its own code (R-R1)', async () => {
     renderAt(ROUTES.researcherStudy(MOOD), 'researcher')
     const user = userEvent.setup()
@@ -161,7 +214,7 @@ describe('Study overview /researcher/studies/:studyId (B2, B3, C6)', () => {
     const user = userEvent.setup()
     await h1('Hydration Diary (draft)')
 
-    await user.click(screen.getByRole('button', { name: 'Publish study' }))
+    await user.click(await screen.findByRole('button', { name: 'Publish study' }))
     const dialog = await screen.findByRole('dialog', { name: 'Publish your study?' })
     await user.click(within(dialog).getByRole('button', { name: 'Publish' }))
 
@@ -175,13 +228,19 @@ describe('Study overview /researcher/studies/:studyId (B2, B3, C6)', () => {
     const user = userEvent.setup()
     await h1('Hydration Diary (draft)')
 
-    await user.click(screen.getByRole('button', { name: 'Publish study' }))
+    await user.click(await screen.findByRole('button', { name: 'Publish study' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish' }))
 
-    expect(await screen.findByText('Your study is live')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your study is published' })).toBeInTheDocument()
     expect(screen.getByText('Recruiting')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: /QR code for .*\/join\// })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download QR' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Publish study' })).not.toBeInTheDocument()
     expect(studiesTable.all().find((s) => s.id === DRAFT)?.status).toBe('recruiting')
+
+    await user.click(screen.getByRole('button', { name: 'Go to study dashboard' }))
+    expect(await screen.findByRole('heading', { name: 'Participant progress' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Study sections' })).toBeInTheDocument()
   })
 
   it('edits the study details (B1)', async () => {

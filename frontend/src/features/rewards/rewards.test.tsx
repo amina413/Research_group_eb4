@@ -52,7 +52,7 @@ describe('rewards set-up for a draft study (B7)', () => {
       expect.objectContaining({ completion_percent: 30, reward_type: 'voucher', amount_pence: 1000, title: '£10 voucher' }),
       expect.objectContaining({ completion_percent: 100, reward_type: 'device', amount_pence: 750, title: 'Keep your wearable' }),
     ])
-  })
+  }, 15_000) // many typed fields; slower under a full parallel run
 
   it('only offers "Keep the device" at 100% (R-M5)', async () => {
     renderAt(ROUTES.researcherStudyRewards(DRAFT), 'researcher')

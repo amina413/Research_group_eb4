@@ -32,6 +32,15 @@ export function useParticipationSummary(enrolmentId: string | undefined) {
   })
 }
 
+/** D1 — the latest check-ins, shown as a list (no missed days: that needs the backend's schedule). */
+export function useRecentCheckIns(enrolmentId: string | undefined, limit = 5) {
+  return useQuery({
+    queryKey: [...progressQueryKey, 'recent', enrolmentId, limit],
+    queryFn: () => services.listRecentCheckIns(enrolmentId ?? '', limit),
+    enabled: Boolean(enrolmentId),
+  })
+}
+
 /** D1 — progress tasks open today. */
 export function useTodayTasks(enrolmentId: string | undefined) {
   return useQuery({

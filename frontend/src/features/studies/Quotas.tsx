@@ -15,8 +15,22 @@ import { choicesOf } from '@/features/enrolments/questionOptions'
 import { useCreateStudyQuota, useDeleteStudyQuota } from '@/features/studies/useStudies'
 import { QuotaError } from '@/lib/errors'
 
+/** A quota's target as a share of the study's target ("% of max" in Figma 262-1573). */
+function percentOfMax(target: number, maxParticipants: number): string {
+  return `${Math.round((target / maxParticipants) * 100)}% of max`
+}
+
 /** Progress bars grouped by question. `onRemove` adds a remove button per quota. */
-export function QuotaList({ quotas, onRemove }: { quotas: QuotaProgress[]; onRemove?: (quota: QuotaProgress) => void }) {
+export function QuotaList({
+  quotas,
+  maxParticipants,
+  onRemove,
+}: {
+  quotas: QuotaProgress[]
+  /** studies.target_participants, for "% of max". */
+  maxParticipants: number
+  onRemove?: (quota: QuotaProgress) => void
+}) {
   if (quotas.length === 0) return <p className="text-muted-foreground">No quotas set.</p>
   const prompts = [...new Set(quotas.map((q) => q.prompt))]
   return (
@@ -31,7 +45,10 @@ export function QuotaList({ quotas, onRemove }: { quotas: QuotaProgress[]; onRem
                 const met = q.approved_count >= q.target_count
                 return (
                   <li key={q.quota_id} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 sm:grid-cols-[minmax(0,10rem)_1fr_auto_auto]">
-                    <span className="truncate">{q.choice_label}</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate">{q.choice_label}</span>
+                      <span className="text-helper text-muted-foreground">{percentOfMax(q.target_count, maxParticipants)}</span>
+                    </span>
                     <span aria-hidden className="h-3 rounded-full bg-secondary">
                       <span
                         className="block h-full rounded-full bg-chart-1"
@@ -65,7 +82,7 @@ export function QuotaList({ quotas, onRemove }: { quotas: QuotaProgress[]; onRem
   )
 }
 
-function AddQuota({ studyId, questions, quotas }: { studyId: string; questions: TaskQuestionRow[]; quotas: QuotaProgress[] }) {
+function AddQuota({ studyId, questions, quotas, maxParticipants }: { studyId: string; questions: TaskQuestionRow[]; quotas: QuotaProgress[]; maxParticipants: number }) {
   const create = useCreateStudyQuota(studyId)
   const [questionId, setQuestionId] = useState(questions[0]?.id ?? '')
   const [choice, setChoice] = useState('')
@@ -144,8 +161,11 @@ function AddQuota({ studyId, questions, quotas }: { studyId: string; questions: 
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             aria-invalid={targetError ? true : undefined}
-            aria-describedby={targetError ? 'quota-target-error' : undefined}
+            aria-describedby={targetError ? 'quota-target-error quota-target-share' : 'quota-target-share'}
           />
+          <span id="quota-target-share" className="text-helper text-muted-foreground">
+            {/^\d+$/.test(target.trim()) && Number(target) > 0 ? percentOfMax(Number(target), maxParticipants) : `of ${maxParticipants} max`}
+          </span>
         </div>
         <Button type="submit" variant="secondary" disabled={!choice || create.isPending}>
           {create.isPending ? 'Adding…' : 'Add quota'}
@@ -166,7 +186,17 @@ function AddQuota({ studyId, questions, quotas }: { studyId: string; questions: 
 }
 
 /** Quotas card body on the study overview: list with remove, plus the add form. */
-export function QuotaEditor({ studyId, quotas, questions }: { studyId: string; quotas: QuotaProgress[]; questions: TaskQuestionRow[] }) {
+export function QuotaEditor({
+  studyId,
+  quotas,
+  questions,
+  maxParticipants,
+}: {
+  studyId: string
+  quotas: QuotaProgress[]
+  questions: TaskQuestionRow[]
+  maxParticipants: number
+}) {
   const remove = useDeleteStudyQuota()
   const choiceQuestions = questions.filter((q) => q.question_type === 'single_choice')
 
@@ -175,14 +205,14 @@ export function QuotaEditor({ studyId, quotas, questions }: { studyId: string; q
       <p className="text-muted-foreground">
         Aim for a balanced group by onboarding answer. Counts are approved participants. Quotas don't stop anyone applying or being approved.
       </p>
-      <QuotaList quotas={quotas} onRemove={(q) => remove.mutate(q.quota_id)} />
+      <QuotaList quotas={quotas} maxParticipants={maxParticipants} onRemove={(q) => remove.mutate(q.quota_id)} />
       {remove.isError && (
         <Alert variant="destructive">
           <AlertDescription>We couldn't remove the quota. Please try again.</AlertDescription>
         </Alert>
       )}
       {choiceQuestions.length > 0 ? (
-        <AddQuota studyId={studyId} questions={choiceQuestions} quotas={quotas} />
+        <AddQuota studyId={studyId} questions={choiceQuestions} quotas={quotas} maxParticipants={maxParticipants} />
       ) : (
         <p className="text-muted-foreground">Add a single-choice question (e.g. age band) to the onboarding questionnaire to set quotas.</p>
       )}
