@@ -146,6 +146,7 @@ Unique: (`question_id`, `choice_value`). Researcher (own study) and admin can re
 | `reviewed_at` | `timestamptz` | yes | — | | Proposed |
 | `reviewed_by` | `uuid` | yes | — | FK → `profiles.id` | Proposed |
 | `rejection_reason` | `text` | yes | — | | Proposed |
+| `withdrawn_at` | `timestamptz` | yes | — | When the participant left the study. Set by `withdraw_enrolment` (R-R10) | Proposed |
 
 Unique: (`study_id`, `participant_id`).
 
@@ -242,8 +243,9 @@ null
 | `apply_to_study` | `p_study_id uuid, p_source_code text, p_answers jsonb, p_consent boolean` | `enrolments` row | participant | Creates `pending` enrolment (with `consented_at`) + onboarding response in one go. Fails if study not `recruiting`, or if `p_consent` is not `true` (R-R8) | Proposed |
 | `approve_enrolment` | `p_enrolment_id uuid` | `enrolments` row | researcher (own study), admin | Sets `approved`, bumps `approved_count`, sets study `full` at target, creates notification | Proposed |
 | `reject_enrolment` | `p_enrolment_id uuid, p_reason text` | `enrolments` row | researcher (own study), admin | Sets `rejected`, creates notification | Proposed |
+| `withdraw_enrolment` | `p_enrolment_id uuid` | `enrolments` row | participant (own) | Sets `withdrawn` and `withdrawn_at`. Only from `pending` or `approved`. If it was `approved`: lowers `approved_count`, and a `full` study goes back to `recruiting`. Sends the study's researcher a `general` notification (R-R10) | Proposed |
 | `get_participation_summary` | `p_enrolment_id uuid` | see below | participant (own), researcher (own study), admin | Completion %, earnings and milestones for the dashboard | Proposed |
-| `get_study_stats` | `p_study_id uuid` | `{ applied, pending, approved, rejected, by_source: [{ label, code, count }], quotas: [{ quota_id, question_id, prompt, choice_value, choice_label, target_count, approved_count }], rewards_owed_count, rewards_owed_pence }` | researcher (own study), admin | Researcher dashboard, source tracking chart, quota progress (approved enrolments whose onboarding answer equals `choice_value`) and rewards owed (`reward_claims` with status `unlocked`; `rewards_owed_pence` = sum of their `rewards.amount_pence`) | Proposed |
+| `get_study_stats` | `p_study_id uuid` | `{ applied, pending, approved, rejected, withdrawn, by_source: [{ label, code, count }], quotas: [{ quota_id, question_id, prompt, choice_value, choice_label, target_count, approved_count }], rewards_owed_count, rewards_owed_pence }` | researcher (own study), admin | Researcher dashboard, source tracking chart, quota progress (approved enrolments whose onboarding answer equals `choice_value`) and rewards owed (`reward_claims` with status `unlocked`; `rewards_owed_pence` = sum of their `rewards.amount_pence`) | Proposed |
 | `evaluate_progress` | none | `void` | pg_cron only | Nightly job: unlocks `reward_claims` for milestones reached (R-M8), sends `reward_unlocked` and `falling_behind` notifications (R-M9) | Proposed |
 
 `get_participation_summary` returns (example: threshold 30%, £30 at 30% then £10 per step):
@@ -343,3 +345,4 @@ QR codes encode: `${VITE_APP_URL}/join/${recruitment_sources.code}`.
 | 2026-12-07 | Consent and password reset: added `enrolments.consented_at`, `apply_to_study` arg `p_consent boolean` (must be `true`, rule R-R8), routes `/forgot-password` and `/reset-password` (Supabase Auth recovery flow, no new tables). `/login` documented as keeping `?code=` (already used by the frontend). | Mina (FE) | — pending backend review |
 | 2026-12-07 | Landing details and quotas: `studies.contact_name`, `contact_email`, `recruitment_closed_at`; `get_study_by_source_code` adds those plus `max_reward_pence` and `includes_device`; new table `study_quotas`; `get_study_stats` adds `quotas`; rule R-R9. | Mina (FE) | — pending backend review |
 | 2026-12-07 | Rewards owed: `get_study_stats` adds `rewards_owed_count` and `rewards_owed_pence` (unlocked, not yet issued claims) for the "Owed" column on researcher lists. | Mina (FE) | — pending backend review |
+| 2026-12-08 | Withdraw from a study: new RPC `withdraw_enrolment`, column `enrolments.withdrawn_at`, `get_study_stats` adds `withdrawn`; rule R-R10, feature D10. | Mina (FE) | — pending backend review |

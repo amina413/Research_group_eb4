@@ -57,6 +57,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this time).
 | D7 | In-app notifications | participant | S | | `notifications` |
 | D8 | Email reminders (task due, falling behind) | participant | S | | `send-email` |
 | D9 | Falling-behind warning when due tasks are missed (see rule R-M9) | participant | S | | `is_behind_schedule`, `falling_behind` |
+| D10 | Withdraw from a study (see rule R-R10) | participant | S | | `withdraw_enrolment`, `enrolments.withdrawn_at` |
 
 ## Epic E — Administration
 
