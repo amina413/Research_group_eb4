@@ -191,7 +191,7 @@ describe('Study overview /researcher/studies/:studyId (B2, B3, C6)', () => {
     const summary = await getParticipationSummary(first.id)
     const row = within(section).getByText(applicantLabel(first.id)).closest('tr') as HTMLElement
     expect(await within(row).findByText(`${summary.completion_percent}%`, { exact: false })).toBeInTheDocument()
-    expect(within(row).getByText(formatPence(summary.earned_pence))).toBeInTheDocument()
+    expect(within(row).getAllByRole('cell')[3]).toHaveTextContent(formatPence(summary.earned_pence)) // Earned column
   })
 
   it('adds a recruitment source with its own code (R-R1)', async () => {

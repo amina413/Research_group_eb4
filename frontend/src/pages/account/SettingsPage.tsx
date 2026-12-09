@@ -1,6 +1,6 @@
 /**
- * Account settings — /settings (A4 edit profile, A5 delete my account and
- * data). Any signed-in role.
+ * Account settings — /settings (A4 edit profile, D8 reminder emails for
+ * participants, A5 delete my account and data). Any signed-in role.
  */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
@@ -15,7 +15,9 @@ import { TextField } from '@/components/shared/TextField'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
 import { useDeleteMyAccount, useUpdateMyProfile } from '@/features/account/useAccount'
 import { useCurrentProfile } from '@/features/auth/useCurrentProfile'
 
@@ -66,6 +68,40 @@ function ProfileForm({ profile }: { profile: ProfileRow }) {
         {update.isPending ? 'Saving…' : 'Save changes'}
       </Button>
     </form>
+  )
+}
+
+/** D8, R-M10: saves as soon as it's ticked or unticked. In-app notifications always stay on. */
+function ReminderSettings({ profile }: { profile: ProfileRow }) {
+  const update = useUpdateMyProfile()
+  const on = update.isPending && update.variables?.email_reminders !== undefined ? update.variables.email_reminders : profile.email_reminders
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id="email-reminders"
+          checked={on}
+          disabled={update.isPending}
+          aria-describedby="email-reminders-hint"
+          onCheckedChange={(v) => update.mutate({ email_reminders: v === true })}
+        />
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="email-reminders">Email me reminders</Label>
+          <p id="email-reminders-hint" className="text-muted-foreground">
+            When a task is due, or if you've missed tasks in the last few days. You'll still see these on your dashboard.
+          </p>
+        </div>
+      </div>
+      <p role="status" className="text-helper font-medium">
+        {update.isSuccess && (profile.email_reminders ? 'Reminder emails are on.' : 'Reminder emails are off.')}
+      </p>
+      {update.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>We couldn't save your reminder setting. Please try again.</AlertDescription>
+        </Alert>
+      )}
+    </div>
   )
 }
 
@@ -130,6 +166,18 @@ export default function SettingsPage() {
               <ProfileForm profile={profile} />
             </CardContent>
           </Card>
+          {profile.role === 'participant' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2 className="text-section">Reminders</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ReminderSettings profile={profile} />
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle>

@@ -128,8 +128,8 @@ export interface AdminStudy {
   researcher_name: string
 }
 
-/** A4 — the profile fields a user can change. */
-export type ProfileInput = Pick<ProfileRow, 'full_name' | 'date_of_birth'>
+/** A4, D8 — the profile fields a user can change; send only the ones being changed. */
+export type ProfileInput = Partial<Pick<ProfileRow, 'full_name' | 'date_of_birth' | 'email_reminders'>>
 
 /** C6 / R-R9 — a new quota for one answer to an onboarding single_choice question. */
 export type QuotaInput = Pick<StudyQuotaRow, 'question_id' | 'choice_value' | 'target_count'>

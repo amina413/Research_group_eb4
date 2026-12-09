@@ -1,7 +1,8 @@
 /**
  * Participant progress on the study dashboard (Figma "Study-dashboard" 262-1233):
  * one row per approved participant with completion and earnings from
- * get_participation_summary, shown as returned (R-P5).
+ * get_participation_summary, shown as returned (R-P5), including what is
+ * still owed to each participant (`owed_pence`).
  */
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -49,6 +50,7 @@ export function ParticipantProgress({ studyId }: { studyId: string }) {
             <TableHead>Status</TableHead>
             <TableHead>Completion</TableHead>
             <TableHead>Earned</TableHead>
+            <TableHead>Owed</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -74,6 +76,17 @@ export function ParticipantProgress({ studyId }: { studyId: string }) {
                   )}
                 </TableCell>
                 <TableCell>{summary ? formatPence(summary.earned_pence) : <span className="text-muted-foreground">{failed ? 'Not available' : '…'}</span>}</TableCell>
+                <TableCell>
+                  {summary ? (
+                    summary.owed_pence > 0 ? (
+                      <span className="font-semibold">{formatPence(summary.owed_pence)}</span>
+                    ) : (
+                      <span className="text-muted-foreground">Nothing owed</span>
+                    )
+                  ) : (
+                    <span className="text-muted-foreground">{failed ? 'Not available' : '…'}</span>
+                  )}
+                </TableCell>
               </TableRow>
             )
           })}

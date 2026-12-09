@@ -25,6 +25,8 @@ import { taskQuestionsTable, tasksTable } from '@/mocks/tasks';
 
 /** R-M9 window (R-G1: one place per side). */
 export const FALLING_BEHIND_DAYS = 3;
+/** "Active this week" on the researcher dashboard: a response in the last 7 days, today included. */
+export const ACTIVE_WINDOW_DAYS = 7;
 
 const responseKey = (taskId: string, dueDate: string) => `${taskId}|${dueDate}`;
 
@@ -125,6 +127,7 @@ export function participationSummary(enrolmentId: string): ParticipationSummary 
     earned_pence: unlocked.reduce((sum, m) => sum + (m.amount_pence ?? 0), 0),
     unlocked_milestones: unlocked,
     next_milestone: next ? toMilestone(next) : null,
+    owed_pence: unlocked.filter((m) => m.status === 'unlocked').reduce((sum, m) => sum + (m.amount_pence ?? 0), 0),
     is_behind_schedule: behind,
   };
 }
@@ -140,10 +143,24 @@ export function studyStats(studyId: string): StudyStats {
     approved: count('approved', 'completed'),
     rejected: count('rejected'),
     withdrawn: count('withdrawn'),
+    active_this_week: activeThisWeek(enrolments),
     by_source: sources.map((s) => ({ label: s.label, code: s.code, count: enrolments.filter((e) => e.source_id === s.id).length })),
     quotas: quotaProgress(studyId, enrolments),
     ...rewardsOwed(enrolments),
   };
+}
+
+/** Approved enrolments with a progress-task response submitted in the last 7 days. */
+function activeThisWeek(enrolments: EnrolmentRow[]): number {
+  const since = addDays(today(), -(ACTIVE_WINDOW_DAYS - 1));
+  const progressTasks = new Set(tasksTable.all().filter((t) => t.counts_towards_progress).map((t) => t.id));
+  const active = new Set(
+    taskResponsesTable
+      .all()
+      .filter((r) => progressTasks.has(r.task_id) && r.submitted_at.slice(0, 10) >= since)
+      .map((r) => r.enrolment_id),
+  );
+  return enrolments.filter((e) => e.status === 'approved' && active.has(e.id)).length;
 }
 
 /** Unlocked (not yet issued) claims on this study's enrolments, and their total. */
