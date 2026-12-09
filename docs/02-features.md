@@ -55,7 +55,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this time).
 | D5 | Reward claims (vouchers → top reward at 100%: keep the device) | participant | M | | `rewards`, `reward_claims` |
 | D6 | Celebration when a milestone reward unlocks | participant | C | | canvas-confetti |
 | D7 | In-app notifications | participant | S | | `notifications` |
-| D8 | Email reminders (task due, falling behind) | participant | S | | `send-email` |
+| D8 | Email reminders (task due, falling behind), with an on/off setting (see rule R-M10) | participant | S | | `send-email`, `profiles.email_reminders` |
 | D9 | Falling-behind warning when due tasks are missed (see rule R-M9) | participant | S | | `is_behind_schedule`, `falling_behind` |
 | D10 | Withdraw from a study (see rule R-R10) | participant | S | | `withdraw_enrolment`, `enrolments.withdrawn_at` |
 
