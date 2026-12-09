@@ -39,6 +39,7 @@ dashboard).
 | R-M7 | The payment threshold and a study's rewards are locked once the study is published (no longer `draft`). | BE + FE (read-only form) | Proposed |
 | R-M8 | When `completion_percent` reaches a milestone that has a reward, its `reward_claims` row becomes `unlocked` (once) and a `reward_unlocked` notification is sent. Unlocked claims never re-lock. | BE (nightly `evaluate_progress`) | Proposed |
 | R-M9 | Falling behind: `is_behind_schedule = true` when the participant missed at least one progress-counting task due in the **last 3 days**. A `falling_behind` notification is sent each time the flag turns on (false → true), not every day it stays on. | BE (`evaluate_progress`, `notifications` + `send-email`) | Proposed |
+| R-M10 | Reminder emails (`task_due`, `falling_behind`) are only sent to users with `profiles.email_reminders = true` (default). Users change it on `/settings`. In-app notifications are always created. A participant who withdrew (R-R10) gets no reminders. | BE (`evaluate_progress`, `send-email`) + FE (settings toggle) | Proposed |
 
 ## Rewards
 
