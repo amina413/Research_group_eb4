@@ -50,10 +50,9 @@ Switching a feature to the real backend = implement its file in
 ## Contract gaps
 
 Every gap listed here earlier was raised as a contract change and is now built (below).
-Smaller design extras still without contract support are listed in `docs/06-design.md`
-§1 (minimum participants, a separate closing date for new participants, "Owed" on
-researcher lists, a "Past studies" table for participants).
-
+`docs/06-design.md` §1 "Gaps and how they were handled" lists every design item and its
+status. Minimum participants, a separate closing date and a "Past studies" table were
+left out by decision.
 
 - Data-use consent (`enrolments.consented_at`, `apply_to_study` `p_consent`, rule R-R8:
 a required checkbox on the onboarding form) and password reset (`/forgot-password`,
@@ -62,3 +61,7 @@ a required checkbox on the onboarding form) and password reset (`/forgot-passwor
 "Earn up to £X" (`max_reward_pence`, `includes_device` from `get_study_by_source_code`), the
 recruitment closed date (`studies.recruitment_closed_at`) and quotas (`study_quotas`,
 `get_study_stats.quotas`, rule R-R9).
+- Rewards owed per study (`get_study_stats.rewards_owed_*`) and per participant
+(`get_participation_summary.owed_pence`), "Active this week" (`get_study_stats.active_this_week`).
+- Withdraw from a study (`withdraw_enrolment`, `enrolments.withdrawn_at`, R-R10, D10) and
+the reminder email setting (`profiles.email_reminders`, R-M10, D8).

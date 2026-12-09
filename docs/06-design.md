@@ -74,46 +74,54 @@ Link base: `https://www.figma.com/design/hpdikB8oOaQQlg3jVEKtWF/Computing-Group-
 
 Unidentified frames: `Frame 14` (`220:117`, 490 × 700) and `Frame 15` (`239:805`, 1440 × 400).
 
-### Gaps
+### Gaps and how they were handled
 
-**No high-fidelity version yet.** Build these from the design system (§2) and the
-patterns in §3, using the wireframe in §4 for layout where one exists:
+Updated 9 December 2026. Every screen and feature below is now built. Where the app
+differs from the design, the reason is given.
 
-| Screen | Build it as |
+**Screens with no high-fidelity version.** These were built from the design system (§2), the
+patterns in §3, and the wireframe in §4 where there is one:
+
+| Screen | Built at |
 |---|---|
-| Blocked: wrong role | Results layout: white card, error alert, Primary "Go to my home" |
-| Rejected applicant | Results layout: neutral (`warning`) badge, the standard kind message, join-by-code box |
-| Publish success / share | Success alert, card with copy field (link), join code and QR. Primary "Download QR", Secondary "Copy link" |
-| Researcher study dashboard | Stat tiles (applied / approved / target, owed), sign-ups by source chart (`chart-1…5`), recruitment progress bar |
-| Approve / reject applicants | Table like My studies with Pending badges; Primary Approve; Secondary Reject opens a dialog for the reason (≥ 10 chars) |
-| Rewards / claims | Table, one row per milestone, Unlocked / Issued badges, Primary "Mark issued" with a confirm dialog |
-| Admin overview, admin users | My-studies table pattern; role in a dropdown; admin's own row disabled |
-| Settings, delete account | Profile form card; separate card with a destructive button and confirmation |
+| Blocked: wrong role | Any protected route ("Go to my area") |
+| Rejected applicant | `/participant` (badge, reason, join-by-code box) |
+| Withdrawn participant | `/participant` ("You've left {study}") |
+| Publish success / share | `/researcher/studies/:studyId` after publishing (link, code, QR) |
+| Researcher study dashboard | `/researcher/studies/:studyId` (tiles, sources, quotas, participant progress) |
+| Approve / reject applicants | `/researcher/studies/:studyId/participants` |
+| Rewards / claims | `/researcher/studies/:studyId/rewards` and `/admin` |
+| Admin overview, admin users | `/admin`, `/admin/users` |
+| Settings, delete account, reminder emails | `/settings` |
 
-**Result states with no route:** "Eligibility results: approved" and "full" are
-states after `apply_to_study`, shown on `/onboarding/:studyId`. The per-study
-participant dashboard has no route of its own; §7 has one `/participant`.
+**Result states with no route of their own:**
+- "Eligibility results: approved" shows as the welcome message on `/participant`.
+- "Eligibility results: full" shows on `/join/:code` and on the onboarding form.
+- "Eligibility results: eligible" (`69-1463`) isn't used: there's no automatic eligibility
+  check. Everyone who applies waits for a researcher (R-R5), so they see "Pending approval".
+- The per-study participant dashboard is `/participant`, since a participant takes part
+  in one study at a time.
 
-**Design vs contract differences (for the team to resolve, not changed here)**
+**Design vs contract differences**
 
-- **Demographic quotas** (age band, gender, location) on Set up a study and in the
-  eligibility questionnaire. No quota columns in `studies`.
-- Set up a study also has **minimum participants**, a separate **closing date for new
-  participants**, a **maximum reward** field and **Save as draft**. Only the payment
-  threshold exists (`studies.payment_threshold_percent`); maximum reward could be
-  derived from `rewards.amount_pence`.
-- Set up a study shows a **budget line** ("£100 maximum reward × 30 participants =
-  £3,000") and an earnings-per-milestone table.
-- Researcher lists show **Recruited** and **Owed** (unlocked but not issued rewards).
-  "Owed" needs a stat the contract doesn't have.
-- Participant home has **join by code** and a **Past studies** table (several
-  studies per participant). The contract has `/join/:code` and one dashboard.
-- Participant earnings text ("50% complete = £50 earned", "Next step: 70% = £70")
-  must come from `get_participation_summary` (rule R-P5), not be calculated.
-- Log in has **Forgot password?**, which isn't a feature in 02.
-- The study landing page has a terms / consent checkbox. No consent column exists.
-- The daily check-in asks device, sleep, average heart rate and steps; model these
-  as `task_questions`.
+| Design item | Status |
+|---|---|
+| Demographic quotas (age band, gender, location) | Built: `study_quotas`, `get_study_stats.quotas`, rule R-R9 |
+| Maximum reward, budget line, earnings per milestone | Built: worked out from `rewards.amount_pence`; landing page uses `max_reward_pence` |
+| Save as draft | Built: step-by-step set-up; a study stays `draft` until "Publish study" |
+| Owed on researcher lists | Built: `get_study_stats.rewards_owed_*` (per study) and `get_participation_summary.owed_pence` (per participant) |
+| Active this week (study dashboard) | Built: `get_study_stats.active_this_week` |
+| Recruited | Built: "Approved / target" |
+| Join by code on participant home | Built: `/participant` |
+| Earnings text ("£50 earned", next step) | Built: shown as `get_participation_summary` returns it (R-P5) |
+| Forgot password | Built: feature A7, `/forgot-password`, `/reset-password` |
+| Terms / consent checkbox | Built: `enrolments.consented_at`, R-R8. It's on the onboarding form rather than the landing page, so consent is given when applying |
+| Daily check-in questions (device, sleep, heart rate, steps) | Built: `task_questions` on the seeded daily task |
+| Withdraw from a study (newest wireframes) | Built: `withdraw_enrolment`, R-R10, feature D10 |
+| Email reminder setting (newest wireframes) | Built: `profiles.email_reminders`, R-M10. Sending the emails is backend work (D8) |
+| Minimum participants | Not built, by decision: recruitment only stops at the target (R-R2) |
+| Separate closing date for new participants | Not built, by decision: recruitment stays open until the study is full (R-R2) |
+| Past studies table (several studies per participant) | Not built, by decision: one study at a time for this project |
 
 ---
 
@@ -276,5 +284,6 @@ Link base: `https://www.figma.com/design/mWsqFDfyAPnlwj1GMBjtd2/Computing-Group-
 | `/settings` | Every nav bar has an "Account" button, but there's no settings / profile / delete-account screen (A4, A5). |
 
 **Features with no screen at all:** A4, A5, A6, B5, B6, C5, C8, D6, D7, D8, D9, E1–E4.
+All of these have since been built (see §1 Gaps).
 (D3 progress % and D4 milestones are covered by the participant study dashboard
 frames `69-1814` and `69-1300`.)
