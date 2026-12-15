@@ -28,7 +28,7 @@ const PASSWORDS_KEY = 'kv6014.mockPasswordChanges';
 const RECOVERY_KEY = 'kv6014.mockPasswordRecovery';
 const DELETED_KEY = 'kv6014.mockDeletedAccounts';
 
-type ProfileEdit = Partial<Pick<ProfileRow, 'role' | 'full_name' | 'date_of_birth' | 'updated_at'>>;
+type ProfileEdit = Partial<Pick<ProfileRow, 'role' | 'full_name' | 'date_of_birth' | 'email_reminders' | 'updated_at'>>;
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -117,6 +117,7 @@ export function createAccount(input: { full_name: string; email: string; passwor
     full_name: input.full_name,
     email: input.email.trim(),
     date_of_birth: null,
+    email_reminders: true,
     created_at: now,
     updated_at: now,
   };

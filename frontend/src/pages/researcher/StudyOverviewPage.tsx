@@ -266,7 +266,7 @@ function Dashboard({ study }: { study: StudyRow }) {
         {stats.isPending && <Loading label="Loading numbers…" />}
         {stats.isError && <LoadError message="We couldn't load the numbers." onRetry={() => void stats.refetch()} />}
         {stats.data && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile label="Applied" value={stats.data.applied} />
             <StatTile
               label="Waiting for review"
@@ -278,6 +278,7 @@ function Dashboard({ study }: { study: StudyRow }) {
             />
             <StatTile label="Approved / target" value={`${study.approved_count} / ${study.target_participants}`} />
             <StatTile label="Places left" value={placesLeft} />
+            <StatTile label="Active this week" value={stats.data.active_this_week} />
             <StatTile label="Withdrawn" value={stats.data.withdrawn} />
             <StatTile
               label="Total owed"
