@@ -56,6 +56,7 @@ Spelling: British — `enrolment`, `enrolments` (one L). Do **not** mix with `en
 | `full_name` | `text` | no | — | | Proposed |
 | `email` | `text` | no | — | Copied from auth on sign-up | Proposed |
 | `date_of_birth` | `date` | yes | — | For eligibility / diversity reporting | Proposed |
+| `email_reminders` | `boolean` | no | `true` | The user wants reminder emails (`task_due`, `falling_behind`). In-app notifications are always created (D8) | Proposed |
 | `created_at` | `timestamptz` | no | `now()` | | Proposed |
 | `updated_at` | `timestamptz` | no | `now()` | | Proposed |
 
@@ -245,7 +246,7 @@ null
 | `reject_enrolment` | `p_enrolment_id uuid, p_reason text` | `enrolments` row | researcher (own study), admin | Sets `rejected`, creates notification | Proposed |
 | `withdraw_enrolment` | `p_enrolment_id uuid` | `enrolments` row | participant (own) | Sets `withdrawn` and `withdrawn_at`. Only from `pending` or `approved`. If it was `approved`: lowers `approved_count`, and a `full` study goes back to `recruiting`. Sends the study's researcher a `general` notification (R-R10) | Proposed |
 | `get_participation_summary` | `p_enrolment_id uuid` | see below | participant (own), researcher (own study), admin | Completion %, earnings and milestones for the dashboard | Proposed |
-| `get_study_stats` | `p_study_id uuid` | `{ applied, pending, approved, rejected, withdrawn, by_source: [{ label, code, count }], quotas: [{ quota_id, question_id, prompt, choice_value, choice_label, target_count, approved_count }], rewards_owed_count, rewards_owed_pence }` | researcher (own study), admin | Researcher dashboard, source tracking chart, quota progress (approved enrolments whose onboarding answer equals `choice_value`) and rewards owed (`reward_claims` with status `unlocked`; `rewards_owed_pence` = sum of their `rewards.amount_pence`) | Proposed |
+| `get_study_stats` | `p_study_id uuid` | `{ applied, pending, approved, rejected, withdrawn, active_this_week, by_source: [{ label, code, count }], quotas: [{ quota_id, question_id, prompt, choice_value, choice_label, target_count, approved_count }], rewards_owed_count, rewards_owed_pence }` | researcher (own study), admin | Researcher dashboard (`active_this_week` = approved enrolments with at least one progress-task response submitted in the last 7 days, today included), source tracking chart, quota progress (approved enrolments whose onboarding answer equals `choice_value`) and rewards owed (`reward_claims` with status `unlocked`; `rewards_owed_pence` = sum of their `rewards.amount_pence`) | Proposed |
 | `evaluate_progress` | none | `void` | pg_cron only | Nightly job: unlocks `reward_claims` for milestones reached (R-M8), sends `reward_unlocked` and `falling_behind` notifications (R-M9) | Proposed |
 
 `get_participation_summary` returns (example: threshold 30%, £30 at 30% then £10 per step):
@@ -264,6 +265,7 @@ null
     { "reward_id": "uuid", "completion_percent": 50, "title": "£10 voucher", "reward_type": "voucher", "amount_pence": 1000, "status": "unlocked" }
   ],
   "next_milestone": { "reward_id": "uuid", "completion_percent": 60, "title": "£10 voucher", "reward_type": "voucher", "amount_pence": 1000 },
+  "owed_pence": 1000,
   "is_behind_schedule": false
 }
 ```
@@ -272,6 +274,7 @@ null
 - `completed_count` / `total_count`: progress-counting task occurrences done / scheduled for this enrolment (R-M2).
 - `earned_pence`: sum of `amount_pence` over `unlocked_milestones` (unlocked + issued). The UI shows it as "£X earned so far" and never adds amounts itself (R-P5).
 - `unlocked_milestones`: claims with `status` `unlocked` or `issued`, ordered by `completion_percent`.
+- `owed_pence`: sum of `amount_pence` over `unlocked_milestones` with status `unlocked` (reached, not yet handed over). Shown per participant on the researcher dashboard (R-P5).
 - `next_milestone`: the lowest milestone not yet reached, or `null` when none is left. Its `amount_pence` is the step payment; the UI may show the running total (`earned_pence + amount_pence`).
 - `is_behind_schedule`: see R-M9.
 
@@ -346,3 +349,4 @@ QR codes encode: `${VITE_APP_URL}/join/${recruitment_sources.code}`.
 | 2026-12-07 | Landing details and quotas: `studies.contact_name`, `contact_email`, `recruitment_closed_at`; `get_study_by_source_code` adds those plus `max_reward_pence` and `includes_device`; new table `study_quotas`; `get_study_stats` adds `quotas`; rule R-R9. | Mina (FE) | — pending backend review |
 | 2026-12-07 | Rewards owed: `get_study_stats` adds `rewards_owed_count` and `rewards_owed_pence` (unlocked, not yet issued claims) for the "Owed" column on researcher lists. | Mina (FE) | — pending backend review |
 | 2026-12-08 | Withdraw from a study: new RPC `withdraw_enrolment`, column `enrolments.withdrawn_at`, `get_study_stats` adds `withdrawn`; rule R-R10, feature D10. | Mina (FE) | — pending backend review |
+| 2026-12-09 | Dashboard extras and reminders: `get_study_stats` adds `active_this_week`; `get_participation_summary` adds `owed_pence`; new column `profiles.email_reminders` (D8, rule R-M10). | Mina (FE) | — pending backend review |

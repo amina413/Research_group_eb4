@@ -44,6 +44,8 @@ export interface ProfileRow {
   full_name: string;
   email: string;
   date_of_birth: string | null;
+  /** Wants reminder emails (task_due, falling_behind). In-app notifications are always created (D8, R-M10). */
+  email_reminders: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -209,6 +211,8 @@ export interface ParticipationSummary {
   earned_pence: number;
   unlocked_milestones: (MilestoneReward & { status: Exclude<RewardClaimStatus, 'locked'> })[];
   next_milestone: MilestoneReward | null;
+  /** Sum of amount_pence over unlocked_milestones still `unlocked` (not yet issued). */
+  owed_pence: number;
   is_behind_schedule: boolean;
 }
 
@@ -218,6 +222,8 @@ export interface StudyStats {
   approved: number;
   rejected: number;
   withdrawn: number;
+  /** Approved enrolments with a progress-task response submitted in the last 7 days. */
+  active_this_week: number;
   by_source: { label: string; code: string; count: number }[];
   /** One row per study_quotas row, with approved enrolments whose onboarding answer matches (R-R9). */
   quotas: QuotaProgress[];
