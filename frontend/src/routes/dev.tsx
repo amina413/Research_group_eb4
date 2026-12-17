@@ -1,5 +1,5 @@
 /**
- * Dev-only routes under /dev (see frontend/CLAUDE.md).
+ * Dev-only routes under /dev.
  * Registered only when import.meta.env.DEV is true, so they are exempt from
  * the contract and never ship in a production build. Never link to them from
  * app pages.

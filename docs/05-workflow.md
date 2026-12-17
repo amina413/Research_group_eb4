@@ -58,11 +58,7 @@ Conventional commits, scoped by side:
 - **Definition of Done**: matches contract names, works on mobile width, no TS
   errors, no console errors, reviewed by one other person, ticket linked to user story.
 
-## Using Claude Code
+## Review workflow
 
-- Start Claude Code **inside the side you are working on** (`cd frontend` or
-  `cd backend`) so it picks up that side's `CLAUDE.md` rules.
-- Before asking it to build a feature, point it at the feature ID in
-  `docs/02-features.md` and the relevant rules in `docs/03-business-rules.md`.
-- Review every diff before committing. Claude Code must never edit `/contract`
-  except on a `contract/...` branch you asked for.
+   the relevant rules in `docs/03-business-rules.md`.
+   `contract/...` branch.
